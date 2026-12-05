@@ -1,0 +1,113 @@
+/* SabKuchKart - premium look & animations
+   Add to <head>:  <link rel="stylesheet" href="premium.css">  */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', Arial, sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+  animation: skk-page-in .6s ease both;
+}
+
+@keyframes skk-page-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Headings & price */
+h1, h2, h3 { letter-spacing: -0.02em; }
+.price {
+  background: linear-gradient(90deg, #111 0%, #b8860b 50%, #111 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: skk-shine 4s linear infinite;
+}
+@keyframes skk-shine { to { background-position: 200% center; } }
+
+/* Buttons */
+button, .btn {
+  background: linear-gradient(135deg, #1f1f1f 0%, #3a3a3a 100%) !important;
+  box-shadow: 0 6px 18px rgba(0,0,0,.18);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease !important;
+  position: relative;
+  overflow: hidden;
+}
+button:hover:not(:disabled), .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0,0,0,.25);
+}
+button:active:not(:disabled) { transform: translateY(0) scale(.98); }
+button:disabled { background: #b5b5b5 !important; box-shadow: none; }
+
+/* Shine sweep on button hover */
+button::after {
+  content: '';
+  position: absolute; top: 0; left: -120%;
+  width: 60%; height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255,255,255,.25), transparent);
+  transition: left .6s ease;
+}
+button:hover:not(:disabled)::after { left: 130%; }
+
+/* Product images */
+img {
+  border-radius: 14px;
+  transition: transform .5s cubic-bezier(.2,.8,.2,1);
+}
+a:hover img, .pic:hover img { transform: scale(1.05); }
+.pic { overflow: hidden; border-radius: 18px; }
+
+/* Product cards on the shop page (links that contain an image) */
+a:has(img) {
+  display: block;
+  border-radius: 18px;
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+a:has(img):hover {
+  transform: translateY(-6px);
+  box-shadow: 0 18px 40px rgba(0,0,0,.12);
+}
+
+/* Specification rows */
+.spec { transition: background .2s ease, padding-left .2s ease; border-radius: 10px; }
+.spec:hover { background: rgba(0,0,0,.03); padding-left: 8px; }
+
+/* In stock badge pulse */
+.in { position: relative; }
+.in::before {
+  content: '';
+  display: inline-block;
+  width: 8px; height: 8px; margin-right: 6px;
+  border-radius: 50%;
+  background: #11663a;
+  animation: skk-pulse 1.6s ease-in-out infinite;
+  vertical-align: middle;
+}
+@keyframes skk-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(17,102,58,.5); }
+  50%      { box-shadow: 0 0 0 6px rgba(17,102,58,0); }
+}
+
+/* Header glass effect */
+header {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Scroll reveal (added by premium.js) */
+.skk-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1);
+}
+.skk-reveal.skk-show { opacity: 1; transform: none; }
+
+/* Respect users who turn off animations */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .skk-reveal { opacity: 1; transform: none; }
+}
