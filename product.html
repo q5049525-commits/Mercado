@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product - SabKuchKart</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap">
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{font-family:Inter,Arial,sans-serif;background:#f5f4f1;color:#171717;max-width:1140px;margin:auto;padding:20px;line-height:1.6}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px;font-weight:500}
+  header a{text-decoration:none;color:inherit;background:#fff;padding:10px 20px;border-radius:30px;box-shadow:0 2px 12px #0000000d}
+  #box{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start}
+  .pic{background:#fff;border-radius:24px;padding:24px;min-height:420px;display:flex;align-items:center;justify-content:center;font-size:110px;box-shadow:0 10px 40px #0000000f}
+  .pic img{max-width:100%;max-height:540px;object-fit:contain;border-radius:14px}
+  .info{background:#fff;border-radius:24px;padding:32px;display:flex;flex-direction:column;gap:14px;box-shadow:0 10px 40px #0000000f;min-width:0}
+  small{text-transform:uppercase;letter-spacing:2px;color:#8a7650;font-weight:700}
+  h1{font-size:clamp(28px,4vw,40px);line-height:1.15}
+  .price{font-size:32px;font-weight:700}
+  .in,.out{align-self:flex-start;padding:4px 14px;border-radius:30px;font-size:13px}
+  .in{color:#11663a;background:#e3f4ea}.out{color:#9d211b;background:#fbe9e7}
+  button{border:0;border-radius:40px;padding:17px;background:#171717;color:#fff;font:700 16px Inter,Arial,sans-serif;cursor:pointer}
+  button:hover{background:#383838}
+  button:disabled{background:#999;cursor:default}
+  h2{font-size:18px;margin-top:14px}
+  .spec{display:flex;flex-wrap:wrap;gap:4px 18px;padding:14px 0;border-top:1px solid #ecebe7}
+  .spec b{flex:0 0 130px;font-size:14px}
+  .spec span{flex:1 1 220px;color:#555;font-size:14px}
+  .text{color:#555;white-space:pre-line}
+</style>
+</head>
+<body>
+<header><a href="./">← Back to shop</a><a href="./#cart">Cart (<span id="count">0</span>)</a></header>
+<p style="text-align:center;padding:10px;background:#fff3cd;color:#171717">Demo store: orders are not accepted yet.</p>
+<div id="box">Loading...</div>
+<script>
+const box=document.getElementById('box');
+const cats=['Electronics','Fashion','Grocery','Home','Stationery','Sports'];
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+let cart=new Map();
+try{cart=new Map(JSON.parse(localStorage.getItem('cart'))||[])}catch(e){}
+function count(){document.getElementById('count').textContent=[...cart.values()].reduce((n,i)=>n+i.qty,0)}
+function details(text){
+  const out=el('div');
+  const labels=/(Display|Processor|Camera|Battery & Charging|Battery|Build & Colou?rs|Storage|RAM|Warranty|Material|Size|Starting Price)\s*:/g;
+  const parts=text.split(labels);
+  if(parts.length<3){out.append(el('p','text',text));return out}
+  out.append(el('h2','','Specifications'));
+  for(let i=1;i<parts.length;i+=2){
+    if(parts[i]==='Starting Price')continue;
+    const row=el('div','spec');
+    row.append(el('b','',parts[i]),el('span','',parts[i+1].trim()));
+    out.append(row);
+  }
+  return out;
+}
+function show(p){
+  const category=cats.includes(p.category)?p.category:cats.includes(p.description)?p.description:'Other';
+  const pic=el('div','pic'),info=el('div','info');
+  if(p.imageUrl){const img=el('img');img.src=p.imageUrl.replace(/^\//,'');img.alt=p.name;pic.append(img)}else pic.textContent='📦';
+  const inStock=p.stock>0;
+  const add=el('button','',inStock?'Add to cart':'Out of stock'),msg=el('div');
+  add.disabled=!inStock;
+  add.onclick=()=>{
+    const item=cart.get(p.id)||{p,qty:0};
+    if(item.qty>=p.stock){msg.textContent='No more stock available.';return}
+    item.qty++;cart.set(p.id,item);
+    try{localStorage.setItem('cart',JSON.stringify([...cart]))}catch(e){}
+    count();msg.textContent='Added to cart.';
+  };
+  const about=p.description&&p.description!==category?p.description:'No description yet.';
+  info.append(el('small','',category),el('h1','',p.name),el('div','price','₹'+Number(p.price).toLocaleString('en-IN')),
+    el('b',inStock?'in':'out',inStock?'In stock':'Out of stock'),add,msg,details(about));
+  box.replaceChildren(pic,info);
+  document.title=p.name+' - SabKuchKart';
+}
+const id=Number(new URLSearchParams(location.search).get('id'));
+fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(list=>{
+  const p=list.find(x=>x.id===id);
+  if(p)show(p);else box.textContent='Product not found.';
+}).catch(()=>box.textContent='Could not load the product. Please try again.');
+count();
+</script>
+</body>
+</html>
