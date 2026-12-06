@@ -299,20 +299,6 @@
   `;
   document.head.append(css);
   fetch('products.json').then(r=>r.json()).then(all=>{
-    // category counts
-    const cats=$('cats');
-    if(cats){
-      const add=()=>{
-        cats.querySelectorAll('.cat').forEach(b=>{
-          if(b.querySelector('.cnt'))return;
-          const tn=[...b.childNodes].find(x=>x.nodeType===3);const name=tn?tn.textContent.trim():'';
-          const n=name==='All'?all.length:all.filter(p=>(p.category||'Other')===name).length;
-          b.append(el('span','cnt',n+(n===1?' item':' items')));
-        });
-      };
-      new MutationObserver(add).observe(cats,{childList:true});
-      add();
-    }
     // Buy now on product page
     if($('box')){
       const t=setInterval(()=>{
