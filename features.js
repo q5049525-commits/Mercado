@@ -92,3 +92,125 @@
     $('box').after(box);
   }
 })();
+
+/* ---- More features: price filter, cart + / clear, WhatsApp order, toast, share, recently viewed ---- */
+(function(){
+  const WHATSAPP='';   // <-- put your WhatsApp number here, like '919876543210' (country code, no + or spaces)
+  const $=id=>document.getElementById(id);
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  const rupees=n=>'₹'+Number(n).toLocaleString('en-IN');
+  const css=document.createElement('style');
+  css.textContent=`
+  #toast{position:fixed;left:50%;bottom:26px;translate:-50% 20px;background:#1c1c1c;color:#fff;padding:12px 22px;border-radius:30px;font:600 14px Arial,sans-serif;opacity:0;pointer-events:none;transition:.3s;z-index:9}
+  #toast.show{opacity:1;translate:-50% 0}
+  .qty{display:flex;gap:6px;align-items:center}
+  .qty button{width:32px;height:32px;padding:0 !important;border-radius:50% !important}
+  .wa{display:block;text-align:center;text-decoration:none;margin-top:10px;padding:12px;border-radius:30px;background:#25d366;color:#fff;font:700 15px Arial,sans-serif}
+  .clr{width:100%;margin-top:10px;background:transparent !important;color:#b91c1c !important;border:1px solid #b91c1c !important;box-shadow:none !important}
+  .recent{margin:26px 0 0}
+  .recent h2{margin-bottom:10px}
+  .strip{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+  .strip a{flex:0 0 120px;background:#fff;border-radius:14px;padding:8px;text-decoration:none;color:inherit;font-size:13px;display:flex;flex-direction:column;gap:4px}
+  .strip img{width:100%;height:90px;object-fit:contain;border-radius:10px;background:#f1efea}
+  .share{align-self:flex-start;display:inline-block;text-decoration:none;font:600 14px Arial,sans-serif;padding:9px 18px;border-radius:30px;background:#25d366;color:#fff}
+  `;
+  document.head.append(css);
+  const toast=el('div');toast.id='toast';document.body.append(toast);
+  let tt;const say=m=>{toast.textContent=m;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),1800)};
+
+  // toast when adding to cart
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(b&&b.textContent.trim()==='Add to cart'&&!b.disabled)say('Added to cart ✓');
+  });
+
+  fetch('products.json').then(r=>r.json()).then(all=>{
+    if($('grid'))home(all);
+    if($('box'))product(all);
+  }).catch(()=>{});
+
+  function home(all){
+    // price filter
+    const bar=document.querySelector('.tools');
+    if(bar){
+      const f=el('select');
+      [['','Price: Any'],['0-500','Under ₹500'],['500-2000','₹500 - ₹2,000'],['2000-20000','₹2,000 - ₹20,000'],['20000-99999999','Above ₹20,000']]
+        .forEach(o=>{const op=el('option','',o[1]);op.value=o[0];f.append(op)});
+      bar.append(f);
+      const apply=()=>{
+        const [lo,hi]=f.value?f.value.split('-').map(Number):[0,Infinity];
+        document.querySelectorAll('#grid .card').forEach(c=>{
+          const a=c.querySelector('a[href*="id="]');const p=all.find(x=>x.id===Number(a.href.split('id=')[1]));
+          c.dataset.pf=(p&&(p.price<lo||p.price>=hi))?'1':'';
+          c.style.display=c.dataset.pf?'none':(c.style.display==='none'&&!c.dataset.pf&&c.dataset.wf?'none':c.style.display);
+        });
+      };
+      f.onchange=()=>{document.querySelectorAll('#grid .card').forEach(c=>c.style.display='');apply()};
+      new MutationObserver(()=>{if(f.value)apply()}).observe($('grid'),{childList:true});
+    }
+    // recently viewed
+    let rv=[];try{rv=JSON.parse(localStorage.getItem('recent'))||[]}catch(e){}
+    const items=rv.map(id=>all.find(x=>x.id===id)).filter(Boolean).slice(0,8);
+    if(items.length){
+      const box=el('div','recent');box.append(el('h2','','Recently viewed'));
+      const s=el('div','strip');
+      items.forEach(x=>{const a=el('a');a.href='product.html?id='+x.id;
+        if(x.imageUrl){const i=el('img');i.src=x.imageUrl.replace(/^\//,'');i.alt=x.name;a.append(i)}
+        a.append(el('b','',x.name),el('span','',rupees(x.price)));s.append(a)});
+      box.append(s);$('grid').after(box);
+    }
+    cartExtras();
+  }
+
+  function product(all){
+    const id=Number(new URLSearchParams(location.search).get('id'));
+    const p=all.find(x=>x.id===id);if(!p)return;
+    try{let rv=JSON.parse(localStorage.getItem('recent'))||[];rv=[id,...rv.filter(x=>x!==id)].slice(0,8);localStorage.setItem('recent',JSON.stringify(rv))}catch(e){}
+    // share button
+    const t=setInterval(()=>{
+      const info=document.querySelector('.info');
+      if(info&&!info.querySelector('.share')){
+        const a=el('a','share','Share on WhatsApp');
+        a.href='https://wa.me/?text='+encodeURIComponent(p.name+' - '+rupees(p.price)+'\n'+location.href);
+        a.target='_blank';a.rel='noopener';
+        const btn=info.querySelector('button');btn?btn.after(a):info.append(a);
+        clearInterval(t);
+      }
+    },300);
+    setTimeout(()=>clearInterval(t),5000);
+  }
+
+  function cartExtras(){
+    const items=$('items'),total=$('total');if(!items||typeof cart==='undefined')return;
+    const decorate=()=>{
+      const vals=[...cart.values()];
+      items.querySelectorAll('.row').forEach((row,i)=>{
+        if(row.querySelector('.qty'))return;
+        const item=vals[i];if(!item)return;
+        const minus=row.querySelector('button');
+        const box=el('div','qty');
+        const plus=el('button','','+');
+        plus.onclick=()=>{item.qty++;showCart()};
+        minus.replaceWith(box);box.append(minus,plus);
+      });
+      const side=$('cart');
+      let extra=side.querySelector('.cx');
+      if(!extra){extra=el('div','cx');side.append(extra)}
+      extra.replaceChildren();
+      if(vals.length){
+        const clr=el('button','clr','Clear cart');
+        clr.onclick=()=>{cart.clear();showCart()};
+        extra.append(clr);
+        if(WHATSAPP){
+          const msg='Hello SabKuchKart, I want to order:\n'+vals.map(v=>'- '+v.p.name+' x '+v.qty+' = '+rupees(v.p.price*v.qty)).join('\n')+'\nTotal: '+rupees(vals.reduce((s,v)=>s+v.p.price*v.qty,0));
+          const a=el('a','wa','Order on WhatsApp');
+          a.href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(msg);a.target='_blank';a.rel='noopener';
+          extra.append(a);
+        }
+      }
+    };
+    let busy=false;
+    new MutationObserver(()=>{if(busy)return;busy=true;decorate();busy=false}).observe(items,{childList:true});
+    decorate();
+  }
+})();
