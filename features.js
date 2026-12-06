@@ -525,3 +525,36 @@
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')p.classList.remove('open')});
 })();
+
+/* ---- Version 8: iOS-style clear liquid glass (edge light + real refraction in Chrome) ---- */
+(function(){
+  const spring='cubic-bezier(.34,1.56,.64,1)';
+  const NS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('width','0');svg.setAttribute('height','0');svg.style.cssText='position:absolute;pointer-events:none';
+  svg.innerHTML='<filter id="skk-liquid" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="2" seed="7" result="n"/><feGaussianBlur in="n" stdDeviation="2" result="nb"/><feDisplacementMap in="SourceGraphic" in2="nb" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter>';
+  document.body.append(svg);
+  const chrome=!!window.chrome&&!/Firefox/.test(navigator.userAgent);
+  const st=document.createElement('style');
+  st.textContent=`
+  #dock{background:linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.10) 55%,rgba(255,255,255,.26)) !important;
+    -webkit-backdrop-filter:blur(14px) saturate(200%) brightness(1.06);backdrop-filter:blur(14px) saturate(200%) brightness(1.06);
+    border:0 !important;
+    box-shadow:0 18px 44px rgba(40,40,110,.28),0 2px 6px rgba(40,40,110,.12),
+      inset 0 0 0 1px rgba(255,255,255,.55),inset 3px 4px 8px -2px rgba(255,255,255,.9),inset -3px -4px 9px -3px rgba(255,255,255,.55),inset 0 0 24px rgba(255,255,255,.18) !important}
+  #dock .lens{background:linear-gradient(155deg,rgba(255,255,255,.7),rgba(255,255,255,.12) 50%,rgba(255,255,255,.4)) !important;
+    border:0 !important;
+    box-shadow:0 10px 26px rgba(70,70,190,.3),inset 0 0 0 1px rgba(255,255,255,.8),inset 2px 3px 6px rgba(255,255,255,.95),inset -2px -4px 8px rgba(130,130,255,.25) !important}
+  #set{background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.2)) !important;border:0 !important;
+    box-shadow:0 22px 56px rgba(40,40,110,.3),inset 0 0 0 1px rgba(255,255,255,.6),inset 3px 4px 10px -3px #fff,inset -3px -4px 10px -4px rgba(255,255,255,.6) !important}
+  #dock button.dk{text-shadow:0 1px 6px rgba(255,255,255,.7)}
+  html[data-theme=dark] #dock{background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 55%,rgba(255,255,255,.12)) !important;
+    box-shadow:0 18px 44px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.28),inset 3px 4px 8px -2px rgba(255,255,255,.4),inset -3px -4px 9px -3px rgba(255,255,255,.2) !important}
+  html[data-theme=dark] #dock button.dk{text-shadow:none}
+  ${chrome?`#dock .lens{-webkit-backdrop-filter:blur(2px) url(#skk-liquid) saturate(230%) brightness(1.1);backdrop-filter:blur(2px) url(#skk-liquid) saturate(230%) brightness(1.1)}`:''}
+  /* glass cards get the same bright rim */
+  .card,.cat,.hero,.info{box-shadow:0 10px 30px rgba(60,60,140,.14),inset 0 0 0 1px rgba(255,255,255,.55),inset 2px 3px 6px -2px rgba(255,255,255,.95),inset -2px -3px 8px -3px rgba(255,255,255,.5) !important}
+  html[data-theme=dark] .card,html[data-theme=dark] .cat,html[data-theme=dark] .hero,html[data-theme=dark] .info{box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.2),inset 2px 3px 6px -2px rgba(255,255,255,.3) !important}
+  `;
+  document.head.append(st);
+})();
