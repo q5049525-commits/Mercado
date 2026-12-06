@@ -87,6 +87,14 @@
           <div data-a="out">${name ? 'Logout' : 'Sign in'}</div>
         </div>
       </div>`;
+    bar.querySelectorAll('.mk-c').forEach(el => {
+      const P = (k, v) => el.style.setProperty(k, v, 'important');
+      P('width', innerWidth < 600 ? '40px' : '46px'); P('height', innerWidth < 600 ? '40px' : '46px');
+      P('min-width', innerWidth < 600 ? '40px' : '46px'); P('padding', '0'); P('margin', '0'); P('border-radius', '50%');
+      P('background', 'linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.2))');
+      P('color', '#14213d'); P('border', '1px solid rgba(255,255,255,.7)'); P('box-shadow', '0 8px 24px rgba(20,33,61,.22), inset 0 1px 1px rgba(255,255,255,.95)');
+      P('flex', '0 0 auto'); P('overflow', 'visible'); P('text-shadow', 'none'); P('filter', 'none');
+    });
     bar.querySelectorAll('[data-a]').forEach(el => el.onclick = e => {
       e.stopPropagation();
       const a = el.dataset.a, acc = bar.querySelector('.mk-acc');
@@ -170,8 +178,27 @@
     });
   }
 
+  function centreSearch() {
+    try {
+      if (innerWidth < 900) return;
+      const inp = document.querySelector('input[type="search"], input[placeholder*="earch"]');
+      if (!inp || inp.closest('.mk-modal')) return;
+      let w = inp, hdr = inp.closest('header,nav') || (inp.parentElement && inp.parentElement.parentElement);
+      while (w.parentElement && w.parentElement !== hdr && w.parentElement !== document.body) w = w.parentElement;
+      if (!hdr || w === inp && w.parentElement === document.body) return;
+      if (getComputedStyle(hdr).position === 'static') hdr.style.position = 'relative';
+      w.style.setProperty('position', 'absolute', 'important');
+      w.style.setProperty('left', '50%', 'important');
+      w.style.setProperty('transform', 'translateX(-50%)', 'important');
+      w.style.setProperty('width', 'min(560px, 38vw)', 'important');
+      w.style.setProperty('margin', '0', 'important');
+    } catch (e) {}
+  }
+
   render();
   hideOld();
+  centreSearch();
+  setTimeout(centreSearch, 600);
   let tries = 0;
   const t = setInterval(() => { hideOld(); if (++tries > 15) clearInterval(t); }, 400);
   setInterval(() => {
