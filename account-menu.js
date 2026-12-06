@@ -45,6 +45,12 @@
     .mk-item{padding:8px 0;border-bottom:1px solid #eee}
     html.mk-dark{filter:invert(1) hue-rotate(180deg)} html.mk-dark img,html.mk-dark video{filter:invert(1) hue-rotate(180deg)}
     .mk-hide{display:none !important}
+    @media (prefers-reduced-motion:no-preference){
+      html{scroll-behavior:smooth}
+      @keyframes mkIn{from{opacity:0}to{opacity:1}}
+      body{animation:mkIn .5s ease both}
+      body.mk-leave{opacity:0 !important;transition:opacity .22s ease}
+    }
     html body .mk-cta{background:linear-gradient(145deg,rgba(255,196,120,.85),rgba(255,160,60,.45)) !important;color:#14213d !important;
       border:1px solid rgba(255,255,255,.75) !important;backdrop-filter:blur(16px) saturate(180%) !important;-webkit-backdrop-filter:blur(16px) saturate(180%) !important;
       box-shadow:0 8px 22px rgba(231,118,0,.28),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -6px 12px rgba(255,255,255,.18) !important;
@@ -276,6 +282,79 @@
       if (/^(add to cart|shop now|buy now|place order)/i.test(tx) && tx.length < 24) el.classList.add('mk-cta');
     });
   }
+
+  /* ---- Smooth scrolling + reveal animation + scroll progress bar ---- */
+  (function () {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const st = document.createElement('style');
+    st.textContent = `
+      html{scroll-behavior:smooth}
+      .mk-prog{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);z-index:10000;
+        background:linear-gradient(90deg,#febd69,#e63946,#6a4adf);pointer-events:none}
+      html body .mk-rv{opacity:0 !important;transform:translateY(28px) scale(.98) !important}
+      html body .mk-rv.mk-in{opacity:1 !important;transform:none !important;
+        transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1) !important}
+    `;
+    document.head.appendChild(st);
+
+    const prog = document.createElement('div');
+    prog.className = 'mk-prog';
+    document.body.appendChild(prog);
+    let tick = false;
+    addEventListener('scroll', () => {
+      if (tick) return; tick = true;
+      requestAnimationFrame(() => {
+        const h = document.documentElement.scrollHeight - innerHeight;
+        prog.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, scrollY / h) : 0) + ')';
+        tick = false;
+      });
+    }, { passive: true });
+
+    if (reduce || !('IntersectionObserver' in window)) return;
+    const SEL = '[class*="card"],[class*="product"],[class*="cat"],[class*="hero"],section,h2,h3';
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        const el = en.target;
+        io.unobserve(el);
+        const sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+        el.style.transitionDelay = Math.min(sib, 6) * 70 + 'ms';
+        el.classList.add('mk-in');
+        setTimeout(() => { el.classList.remove('mk-rv', 'mk-in'); el.style.transitionDelay = ''; }, 1000 + Math.min(sib, 6) * 70);
+      });
+    }, { threshold: 0.12 });
+
+    function scan(root) {
+      (root || document).querySelectorAll(SEL).forEach(el => {
+        if (el.dataset.mkRv || el.closest('.mk-bar,.mk-modal,header,nav,.mk-prog') || el.querySelector(SEL)) return;
+        if (el.offsetHeight > innerHeight * 1.5 || getComputedStyle(el).position === 'fixed') return;
+        el.dataset.mkRv = '1';
+        const r = el.getBoundingClientRect();
+        if (r.top < innerHeight * 0.9 && r.bottom > 0) return;   // already on screen: leave it alone
+        el.classList.add('mk-rv');
+        io.observe(el);
+      });
+    }
+    setTimeout(scan, 700);
+    let t;
+    new MutationObserver(() => { clearTimeout(t); t = setTimeout(scan, 250); }).observe(document.body, { childList: true, subtree: true });
+    // safety: never leave anything hidden
+    setTimeout(() => document.querySelectorAll('.mk-rv:not(.mk-in)').forEach(el => { if (el.getBoundingClientRect().top < innerHeight) io.takeRecords(), el.classList.add('mk-in'); }), 4000);
+  })();
+
+  // Smooth page change: fade out, then open the next page (it fades in)
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button || a.target === '_blank' || a.hasAttribute('download')) return;
+    let u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+    if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;
+    if (!/(\.html?|\/)$/.test(u.pathname)) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    document.body.classList.add('mk-leave');
+    setTimeout(() => { location.href = a.href; }, 200);
+  });
+  addEventListener('pageshow', () => document.body.classList.remove('mk-leave'));
 
   render();
   hideOld();
