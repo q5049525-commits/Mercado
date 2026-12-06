@@ -50,7 +50,15 @@
       box-shadow:0 8px 22px rgba(231,118,0,.28),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -6px 12px rgba(255,255,255,.18) !important;
       text-shadow:none !important;font-weight:700 !important;border-radius:999px !important;transition:transform .2s cubic-bezier(.3,1.6,.5,1) !important}
     html body .mk-cta:hover{transform:translateY(-2px) scale(1.03) !important}
-    @media (max-width:600px){.mk-bar{gap:6px;right:8px}.mk-c{width:40px;height:40px}.mk-c svg{width:19px;height:19px}}
+    @media (max-width:900px){
+      html body .mk-bar{top:auto !important;right:auto !important;left:50% !important;bottom:calc(12px + env(safe-area-inset-bottom)) !important;transform:translateX(-50%);
+        gap:8px !important;padding:8px 10px;border-radius:999px;background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.2));
+        backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.7);
+        box-shadow:0 10px 34px rgba(20,33,61,.3),inset 0 1px 1px rgba(255,255,255,.9)}
+      .mk-bar .mk-tip{display:none}
+      .mk-bar .mk-menu{top:auto;bottom:58px;right:-40px}
+      body{padding-bottom:96px !important}
+    }
   `;
   document.head.appendChild(css);
   try { if (localStorage.getItem('mk_dark') === '1') document.documentElement.classList.add('mk-dark'); } catch (e) {}
@@ -79,7 +87,7 @@
     const u = get(), name = u.name || '', n = cartCount(), w = wl().length;
     bar.innerHTML = `
       <a class="mk-c" href="./" aria-label="Home">${I.home}<span class="mk-tip">Home</span></a>
-      <a class="mk-c" href="./#cart" aria-label="Cart">${I.cart}${n ? '<span class="mk-badge">' + n + '</span>' : ''}<span class="mk-tip">Cart</span></a>
+      <a class="mk-c" href="./#cart" data-a="cart" aria-label="Cart">${I.cart}${n ? '<span class="mk-badge">' + n + '</span>' : ''}<span class="mk-tip">Cart</span></a>
       <button class="mk-c" data-a="wish" aria-label="Wishlist">${I.heart}${w ? '<span class="mk-badge">' + w + '</span>' : ''}<span class="mk-tip">Wishlist</span></button>
       <button class="mk-c" data-a="mode" aria-label="Mode">${I.mode}<span class="mk-tip">Dark / Light</span></button>
       <button class="mk-c" data-a="settings" aria-label="Settings">${I.set}<span class="mk-tip">Settings</span></button>
@@ -94,8 +102,8 @@
       </div>`;
     bar.querySelectorAll('.mk-c').forEach(el => {
       const P = (k, v) => el.style.setProperty(k, v, 'important');
-      P('width', innerWidth < 600 ? '40px' : '46px'); P('height', innerWidth < 600 ? '40px' : '46px');
-      P('min-width', innerWidth < 600 ? '40px' : '46px'); P('padding', '0'); P('margin', '0'); P('border-radius', '50%');
+      P('width', innerWidth < 900 ? '44px' : '46px'); P('height', innerWidth < 900 ? '44px' : '46px');
+      P('min-width', innerWidth < 900 ? '44px' : '46px'); P('padding', '0'); P('margin', '0'); P('border-radius', '50%');
       P('background', 'linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.2))');
       P('color', '#14213d'); P('border', '1px solid rgba(255,255,255,.7)'); P('box-shadow', '0 8px 24px rgba(20,33,61,.22), inset 0 1px 1px rgba(255,255,255,.95)');
       P('flex', '0 0 auto'); P('overflow', 'visible'); P('text-shadow', 'none'); P('filter', 'none');
@@ -103,6 +111,7 @@
     bar.querySelectorAll('[data-a]').forEach(el => el.onclick = e => {
       e.stopPropagation();
       const a = el.dataset.a, acc = bar.querySelector('.mk-acc');
+      if (a === 'cart') e.preventDefault();
       if (a === 'acc') { acc.classList.toggle('open'); return; }
       acc.classList.remove('open');
       act(a);
@@ -148,7 +157,66 @@
     }).catch(() => { m.querySelector('#mkw').textContent = 'Your wishlist is empty.'; });
   }
 
+
+  function rawCart() { try { return JSON.parse(localStorage.getItem('cart')) || []; } catch (e) { return []; } }
+  function saveCart(r) { try { localStorage.setItem('cart', JSON.stringify(r)); } catch (e) {} }
+  const inr = n => '\u20B9' + Number(n || 0).toLocaleString('en-IN');
+
+  function cartModal() {
+    const m = modal('<h3>Your Cart</h3><div id="mkcart">Loading...</div>');
+    m.onclick = e => { if (e.target === m) m.remove(); };
+    fetch('products.json').then(r => r.json()).catch(() => []).then(list => {
+      const lookup = {};
+      (Array.isArray(list) ? list : []).forEach(p => { lookup[String(p.id)] = p; });
+      const box = m.querySelector('#mkcart');
+      function draw() {
+        const raw = rawCart();
+        let total = 0;
+        const rows = raw.map((e, i) => {
+          const id = Array.isArray(e) ? e[0] : e.id;
+          const it = Array.isArray(e) ? (e[1] || {}) : e;
+          const p = (it.p && typeof it.p === 'object') ? it.p : (lookup[String(id)] || it);
+          const qty = it.qty || it.quantity || 1;
+          const price = Number(p.price || it.price || 0);
+          total += price * qty;
+          const img = p.image || p.img || p.photo || '';
+          return `<div class="mk-item" style="display:flex;gap:10px;align-items:center">
+            ${img ? '<img src="' + esc(img) + '" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:10px">' : ''}
+            <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${esc(p.name || p.title || 'Product')}</div>
+            <div style="font-size:13px;color:#555">${inr(price)}</div></div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <button data-c="-" data-i="${i}" style="width:28px;height:28px;border-radius:50%;border:0;background:#eee;cursor:pointer">&minus;</button>
+              <b>${qty}</b>
+              <button data-c="+" data-i="${i}" style="width:28px;height:28px;border-radius:50%;border:0;background:#eee;cursor:pointer">+</button>
+              <button data-c="x" data-i="${i}" title="Remove" style="border:0;background:none;cursor:pointer;font-size:18px">&times;</button>
+            </div></div>`;
+        }).join('');
+        box.innerHTML = raw.length
+          ? rows + `<div style="display:flex;justify-content:space-between;margin-top:14px;font-size:16px"><b>Total</b><b>${inr(total)}</b></div>
+            <p style="font-size:12px;color:#777;margin:10px 0 0">Demo store: orders are not accepted yet.</p>
+            <div class="mk-row"><button class="g" id="mkcc">Close</button><button id="mkcl">Clear cart</button></div>`
+          : 'Your cart is empty.<div class="mk-row"><button class="g" id="mkcc">Close</button></div>';
+        box.querySelector('#mkcc').onclick = () => m.remove();
+        const cl = box.querySelector('#mkcl');
+        if (cl) cl.onclick = () => { saveCart([]); draw(); render(); };
+        box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+          const r = rawCart(), i = +b.dataset.i, e = r[i];
+          if (!e) return;
+          const it = Array.isArray(e) ? e[1] : e;
+          if (b.dataset.c === 'x') r.splice(i, 1);
+          else {
+            const q = (it.qty || it.quantity || 1) + (b.dataset.c === '+' ? 1 : -1);
+            if (q < 1) r.splice(i, 1); else { it.qty = q; if ('quantity' in it) it.quantity = q; }
+          }
+          saveCart(r); draw(); render();
+        });
+      }
+      draw();
+    });
+  }
+
   function act(a) {
+    if (a === 'cart') return cartModal();
     if (a === 'settings') settings(false);
     else if (a === 'addr') settings(true);
     else if (a === 'wish') wish();
@@ -179,7 +247,7 @@
       const tx = (el.textContent || '').trim();
       if (!/^(\W*\s*)?Cart\b/i.test(tx) || tx.length > 20) return;
       const r = el.getBoundingClientRect();
-      if (r.top < 130 && r.height < 90 && r.left > innerWidth * 0.4) { el.classList.add('mk-hide'); el.dataset.mkSeen = '1'; }
+      if (r.height < 90 && ((r.top < 130 && r.left > innerWidth * 0.4) || (innerWidth < 900 && r.top < 700))) { el.classList.add('mk-hide'); el.dataset.mkSeen = '1'; }
     });
   }
 
