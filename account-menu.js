@@ -11,11 +11,13 @@
   const css = document.createElement('style');
   css.textContent = `
     .mk-bar{position:fixed;top:12px;right:16px;z-index:9998;display:flex;gap:10px;align-items:center;font-family:system-ui,Arial,sans-serif}
-    .mk-c{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(255,255,255,.55);
-      color:#14213d;background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.12));
+    button.mk-c{all:unset;box-sizing:border-box}
+    .mk-c{position:relative;width:46px;height:46px;border-radius:50% !important;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(255,255,255,.6) !important;
+      color:#14213d !important;background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.14)) !important;
       backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);
       box-shadow:0 8px 24px rgba(20,33,61,.22),inset 0 1px 1px rgba(255,255,255,.9),inset 0 -6px 12px rgba(255,255,255,.12);
       transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s ease;text-decoration:none;padding:0}
+    .mk-c::after{content:'';position:absolute;top:3px;left:8px;right:8px;height:45%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.65),rgba(255,255,255,0));pointer-events:none}
     .mk-c:hover{transform:translateY(-3px) scale(1.1);box-shadow:0 14px 30px rgba(20,33,61,.3),inset 0 1px 1px #fff}
     .mk-c svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
     .mk-c .mk-tip{position:absolute;top:54px;left:50%;transform:translateX(-50%);background:rgba(20,33,61,.9);color:#fff;font-size:12px;
@@ -23,7 +25,8 @@
     .mk-c:hover .mk-tip{opacity:1}
     .mk-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#e63946;color:#fff;font-size:11px;
       display:grid;place-items:center;padding:0 4px;font-weight:700}
-    .mk-av{font-weight:700;font-size:16px}
+    .mk-av{font-weight:700;font-size:16px;position:relative;z-index:1}
+    .mk-c svg{position:relative;z-index:1}
     .mk-acc{position:relative}
     .mk-menu{display:none;position:absolute;right:0;top:56px;width:220px;background:rgba(255,255,255,.82);backdrop-filter:blur(20px);
       -webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.7);color:#111;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.3);overflow:hidden}
@@ -158,6 +161,13 @@
       }
     });
     document.querySelectorAll('header a[href$="#cart"]').forEach(a => a.classList.add('mk-hide'));
+    document.querySelectorAll('a,button').forEach(el => {
+      if (bar.contains(el) || el.dataset.mkSeen) return;
+      const tx = (el.textContent || '').trim();
+      if (!/^(\W*\s*)?Cart\b/i.test(tx) || tx.length > 20) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < 130 && r.height < 90 && r.left > innerWidth * 0.4) { el.classList.add('mk-hide'); el.dataset.mkSeen = '1'; }
+    });
   }
 
   render();
