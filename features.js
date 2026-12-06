@@ -38,7 +38,7 @@
   function home(){
     const bar=el('div','tools');
     const sel=el('select');
-    [['','Sort: Default'],['low','Price: Low to High'],['high','Price: High to Low'],['az','Name: A to Z']]
+    [['','Sort: Default'],['low','Price: Low to High'],['high','Price: High to Low'],['az','Name: A to Z'],['new','Newest first']]
       .forEach(o=>{const op=el('option','',o[1]);op.value=o[0];sel.append(op)});
     const fav=el('button','','♥ My wishlist');
     bar.append(sel,fav);
@@ -67,7 +67,7 @@
     sel.onchange=()=>{
       if(typeof products==='undefined'||typeof showProducts!=='function')return;
       const v=sel.value;
-      products.sort((a,b)=>v==='low'?a.price-b.price:v==='high'?b.price-a.price:v==='az'?a.name.localeCompare(b.name):a.id-b.id);
+      products.sort((a,b)=>v==='low'?a.price-b.price:v==='high'?b.price-a.price:v==='az'?a.name.localeCompare(b.name):v==='new'?b.id-a.id:a.id-b.id);
       showProducts();
     };
     fav.onclick=()=>{onlyFav=!onlyFav;fav.classList.toggle('on',onlyFav);decorate()};
@@ -281,4 +281,57 @@
   // install as app
   const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+
+
+/* ---- Version 4: category counts, Buy now, footer ---- */
+(function(){
+  const $=id=>document.getElementById(id);
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  const css=document.createElement('style');
+  css.textContent=`
+  .cnt{display:block;font:600 11px Arial,sans-serif;opacity:.65;margin-top:2px}
+  .buy{width:100%;background:#fff !important;color:#5b5bf0 !important;border:2px solid #5b5bf0 !important;box-shadow:none !important}
+  html[data-theme=dark] .buy{background:transparent !important;color:#b9b9ff !important;border-color:#b9b9ff !important}
+  #foot{margin:40px 0 20px;padding:22px;border-radius:24px;text-align:center;font:14px Arial,sans-serif;background:rgba(255,255,255,.5);color:#4a4a68}
+  #foot a{color:inherit;font-weight:700;margin:0 8px}
+  html[data-theme=dark] #foot{background:rgba(40,44,80,.6);color:#b9bde0}
+  `;
+  document.head.append(css);
+  fetch('products.json').then(r=>r.json()).then(all=>{
+    // category counts
+    const cats=$('cats');
+    if(cats){
+      const add=()=>{
+        cats.querySelectorAll('.cat').forEach(b=>{
+          if(b.querySelector('.cnt'))return;
+          const tn=[...b.childNodes].find(x=>x.nodeType===3);const name=tn?tn.textContent.trim():'';
+          const n=name==='All'?all.length:all.filter(p=>(p.category||'Other')===name).length;
+          b.append(el('span','cnt',n+(n===1?' item':' items')));
+        });
+      };
+      new MutationObserver(add).observe(cats,{childList:true});
+      add();
+    }
+    // Buy now on product page
+    if($('box')){
+      const t=setInterval(()=>{
+        const info=document.querySelector('.info');
+        const addBtn=info&&[...info.querySelectorAll('button')].find(b=>b.textContent.trim()==='Add to cart');
+        if(addBtn&&!info.querySelector('.buy')){
+          const b=el('button','buy','Buy now');
+          b.onclick=()=>{addBtn.click();setTimeout(()=>{location.href='./#cart'},250)};
+          addBtn.after(b);clearInterval(t);
+        }
+      },300);
+      setTimeout(()=>clearInterval(t),5000);
+    }
+    // footer
+    const f=el('div');f.id='foot';
+    const a1=el('a','','Home');a1.href='./';
+    const a2=el('a','','Cart');a2.href='./#cart';
+    f.append(el('b','','SabKuchKart'),el('div','','Electronics, fashion, grocery and more.'),a1,a2,el('div','','© '+new Date().getFullYear()+' SabKuchKart'));
+    const host=document.querySelector('main')||document.body;
+    host.append(f);
+  }).catch(()=>{});
 })();
