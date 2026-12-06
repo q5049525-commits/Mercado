@@ -214,3 +214,71 @@
     decorate();
   }
 })();
+
+/* ---- Version 3: dark mode, search suggestions, image zoom, install as app ---- */
+(function(){
+  const $=id=>document.getElementById(id);
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  const css=document.createElement('style');
+  css.textContent=`
+  #theme{position:fixed;left:16px;bottom:16px;width:44px;height:44px;border-radius:50% !important;padding:0 !important;font-size:20px;z-index:5}
+  #sug{position:fixed;z-index:20;background:#fff;color:#1c1c1c;border-radius:16px;box-shadow:0 10px 30px #0003;overflow:hidden;display:none}
+  #sug a{display:flex;gap:10px;align-items:center;padding:9px 14px;text-decoration:none;color:inherit;font:14px Arial,sans-serif}
+  #sug a:hover{background:#f1efff}
+  #sug img{width:34px;height:34px;object-fit:contain;border-radius:8px;background:#f1efea}
+  #zoom{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:30;cursor:zoom-out}
+  #zoom img{max-width:92vw;max-height:90vh;object-fit:contain;border-radius:14px}
+  .pic img{cursor:zoom-in}
+  html[data-theme=dark] body{background:linear-gradient(135deg,#0f1226,#1d1535 50%,#10222a) fixed !important;color:#eceefb !important}
+  html[data-theme=dark] header,html[data-theme=dark] .hero,html[data-theme=dark] .cat,html[data-theme=dark] .card,html[data-theme=dark] .info,html[data-theme=dark] #box>.pic,html[data-theme=dark] #cart,html[data-theme=dark] header a{background:linear-gradient(135deg,rgba(40,44,80,.75),rgba(25,28,55,.6)) !important;border-color:rgba(255,255,255,.14) !important;color:#eceefb !important}
+  html[data-theme=dark] .card small,html[data-theme=dark] .hero p,html[data-theme=dark] .hero small,html[data-theme=dark] .text,html[data-theme=dark] .spec span,html[data-theme=dark] .spec b{color:#b9bde0 !important}
+  html[data-theme=dark] .tools select,html[data-theme=dark] #search{background:#1d2142 !important;color:#eceefb !important;border-color:#3a3f6b !important}
+  html[data-theme=dark] .rel a,html[data-theme=dark] .strip a{background:#1d2142;color:#eceefb}
+  html[data-theme=dark] h1,html[data-theme=dark] h2,html[data-theme=dark] h3,html[data-theme=dark] .price,html[data-theme=dark] .logo{color:#fff !important}
+  `;
+  document.head.append(css);
+
+  // dark mode (remembered)
+  let dark=false;try{dark=localStorage.getItem('theme')==='dark'}catch(e){}
+  const root=document.documentElement;
+  const t=el('button','','🌙');t.id='theme';t.title='Dark / light mode';
+  const apply=()=>{dark?root.setAttribute('data-theme','dark'):root.removeAttribute('data-theme');t.textContent=dark?'☀️':'🌙'};
+  t.onclick=()=>{dark=!dark;try{localStorage.setItem('theme',dark?'dark':'light')}catch(e){}apply()};
+  apply();document.body.append(t);
+
+  fetch('products.json').then(r=>r.json()).then(all=>{
+    // search suggestions
+    const s=$('search');
+    if(s){
+      const box=el('div');box.id='sug';document.body.append(box);
+      const show=()=>{
+        const q=s.value.trim().toLowerCase();
+        if(q.length<2){box.style.display='none';return}
+        const m=all.filter(p=>p.name.toLowerCase().includes(q)).slice(0,5);
+        if(!m.length){box.style.display='none';return}
+        const r=s.getBoundingClientRect();
+        Object.assign(box.style,{display:'block',left:r.left+'px',top:r.bottom+6+'px',width:Math.max(r.width,240)+'px'});
+        box.replaceChildren(...m.map(p=>{
+          const a=el('a');a.href='product.html?id='+p.id;
+          if(p.imageUrl){const i=el('img');i.src=p.imageUrl.replace(/^\//,'');i.alt='';a.append(i)}
+          a.append(el('span','',p.name));return a}));
+      };
+      s.addEventListener('input',show);
+      document.addEventListener('click',e=>{if(e.target!==s&&!box.contains(e.target))box.style.display='none'});
+    }
+    // image zoom on product page
+    if($('box')){
+      const z=el('div');z.id='zoom';const zi=el('img');z.append(zi);document.body.append(z);
+      z.onclick=()=>z.style.display='none';
+      document.addEventListener('click',e=>{
+        const img=e.target.closest('#box .pic img');
+        if(img){zi.src=img.src;z.style.display='flex'}
+      });
+      addEventListener('keydown',e=>{if(e.key==='Escape')z.style.display='none'});
+    }
+  }).catch(()=>{});
+
+  // install as app
+  const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
