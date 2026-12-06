@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Product - SabKuchKart</title>
+<title>Product - Mercado</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap">
 <style>
   *{box-sizing:border-box;margin:0}
@@ -75,7 +75,7 @@ function show(p){
   info.append(el('small','',category),el('h1','',p.name),el('div','price','₹'+Number(p.price).toLocaleString('en-IN')),
     el('b',inStock?'in':'out',inStock?'In stock':'Out of stock'),add,msg,details(about));
   box.replaceChildren(pic,info);
-  document.title=p.name+' - SabKuchKart';
+  document.title=p.name+' - Mercado';
 }
 const id=Number(new URLSearchParams(location.search).get('id'));
 fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(list=>{
