@@ -11,19 +11,18 @@
   const css = document.createElement('style');
   css.textContent = `
     .mk-bar{position:fixed;top:12px;right:16px;z-index:9998;display:flex;gap:10px;align-items:center;font-family:system-ui,Arial,sans-serif}
-    button.mk-c{all:unset;box-sizing:border-box}
-    .mk-c{position:relative;width:46px;height:46px;border-radius:50% !important;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(255,255,255,.6) !important;
+    .mk-bar .mk-c{all:unset;box-sizing:border-box;position:relative;width:46px;height:46px;border-radius:50% !important;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(255,255,255,.6) !important;
       color:#14213d !important;background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.14)) !important;
       backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);
       box-shadow:0 8px 24px rgba(20,33,61,.22),inset 0 1px 1px rgba(255,255,255,.9),inset 0 -6px 12px rgba(255,255,255,.12);
       transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s ease;text-decoration:none;padding:0}
     .mk-c::after{content:'';position:absolute;top:3px;left:8px;right:8px;height:45%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.65),rgba(255,255,255,0));pointer-events:none}
-    .mk-c:hover{transform:translateY(-3px) scale(1.1);box-shadow:0 14px 30px rgba(20,33,61,.3),inset 0 1px 1px #fff}
-    .mk-c svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .mk-bar .mk-c:hover{transform:translateY(-3px) scale(1.1);box-shadow:0 14px 30px rgba(20,33,61,.3),inset 0 1px 1px #fff}
+    .mk-c svg{width:22px;height:22px;display:block;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     .mk-c .mk-tip{position:absolute;top:54px;left:50%;transform:translateX(-50%);background:rgba(20,33,61,.9);color:#fff;font-size:12px;
       padding:4px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
     .mk-c:hover .mk-tip{opacity:1}
-    .mk-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#e63946;color:#fff;font-size:11px;
+    .mk-badge{position:absolute;bottom:-3px;right:-3px;z-index:2;min-width:18px;height:18px;border-radius:9px;background:#e63946;color:#fff;font-size:11px;
       display:grid;place-items:center;padding:0 4px;font-weight:700}
     .mk-av{font-weight:700;font-size:16px;position:relative;z-index:1}
     .mk-c svg{position:relative;z-index:1}
@@ -52,11 +51,12 @@
   try { if (localStorage.getItem('mk_dark') === '1') document.documentElement.classList.add('mk-dark'); } catch (e) {}
 
   const I = {
-    home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
-    cart: '<svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.4a2 2 0 002 1.6h8.2a2 2 0 002-1.5L21 7H6"/></svg>',
-    heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 5.8-8 11-8 11z"/></svg>',
-    mode: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg>',
-    set: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3h0a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5h0a1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8v0a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>'
+    home: '<svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>',
+    cart: '<svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>',
+    heart: '<svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+    mode: '<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    set: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    user: '<svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'
   };
 
   const bar = document.createElement('div');
@@ -79,7 +79,7 @@
       <button class="mk-c" data-a="mode" aria-label="Mode">${I.mode}<span class="mk-tip">Dark / Light</span></button>
       <button class="mk-c" data-a="settings" aria-label="Settings">${I.set}<span class="mk-tip">Settings</span></button>
       <div class="mk-acc">
-        <button class="mk-c" data-a="acc" aria-label="Account"><span class="mk-av">${esc((name || '?')[0].toUpperCase())}</span><span class="mk-tip">${name ? 'Hello, ' + esc(name) : 'Sign in'}</span></button>
+        <button class="mk-c" data-a="acc" aria-label="Account">${I.user}<span class="mk-tip">${name ? 'Hello, ' + esc(name) : 'Sign in'}</span></button>
         <div class="mk-menu">
           <div class="mk-hd">${name ? 'Hello, ' + esc(name) : 'Welcome to Mercado'}</div>
           <div data-a="settings">Settings</div>
