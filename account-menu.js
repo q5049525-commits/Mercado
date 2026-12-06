@@ -1,4 +1,4 @@
-/* Mercado - round liquid-glass buttons at the top right
+/* Mercado - iOS-style liquid-glass bar with a sliding glass lens
    (Home, Cart, Wishlist, Mode, Settings, Account). Replaces the old account-menu.js.
    Needs this line in index.html and product.html:  <script src="account-menu.js" defer></script> */
 (function () {
@@ -82,6 +82,36 @@
       .mk-bar .mk-menu{top:auto;bottom:58px;right:-40px}
       body{padding-bottom:96px !important}
     }
+
+    html body .mk-bar{gap:2px !important;padding:6px 8px !important;border-radius:999px !important;top:12px;right:16px;
+      background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.16)) !important;
+      backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
+      border:1px solid rgba(255,255,255,.8) !important;box-shadow:0 14px 38px rgba(20,33,61,.28),inset 0 1px 1px rgba(255,255,255,.95) !important}
+    html body .mk-bar .mk-c{width:60px !important;height:54px !important;border-radius:999px !important;background:transparent !important;border:0 !important;
+      box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;display:flex !important;flex-direction:column;
+      align-items:center;justify-content:center;gap:3px;color:#14213d !important;z-index:1;transform:none !important;
+      transition:color .25s ease !important;-webkit-tap-highlight-color:transparent}
+    html body .mk-bar .mk-c::after{display:none !important}
+    html body .mk-bar .mk-c:hover{transform:none !important;box-shadow:none !important}
+    .mk-bar .mk-c svg{width:22px;height:22px;transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+    html body .mk-bar .mk-c.on{color:#0a84ff !important}
+    .mk-bar .mk-c.on svg{transform:scale(1.18)}
+    .mk-lab{font-size:10px;font-weight:600;line-height:1;position:relative;z-index:1;letter-spacing:.2px}
+    .mk-lens{position:absolute;top:5px;bottom:5px;left:0;width:60px;border-radius:999px;z-index:0;pointer-events:none;
+      background:radial-gradient(130% 150% at 30% 0%,rgba(255,255,255,.95),rgba(255,255,255,.42));border:1px solid rgba(255,255,255,.95);
+      box-shadow:0 4px 14px rgba(20,33,61,.22),inset 0 2px 3px #fff,inset 0 -3px 8px rgba(120,150,255,.28);
+      backdrop-filter:blur(3px) saturate(220%) brightness(1.08);-webkit-backdrop-filter:blur(3px) saturate(220%) brightness(1.08);
+      transition:transform .55s cubic-bezier(.3,1.35,.45,1),width .55s cubic-bezier(.3,1.35,.45,1),scale .28s ease}
+    .mk-lens.sq{scale:1.16 .88}
+    .mk-bar .mk-tip{display:none !important}
+    .mk-bar .mk-badge{top:3px !important;bottom:auto !important;right:11px !important;min-width:16px !important;height:16px !important;font-size:10px !important;padding:0 3px !important;line-height:1}
+    .mk-menu{z-index:5}
+    @media (min-width:901px){html body .mk-bar .mk-menu{top:72px !important;bottom:auto !important}}
+    @media (max-width:900px){
+      html body .mk-bar{gap:0 !important;padding:6px !important}
+      html body .mk-bar .mk-c{width:52px !important;height:52px !important}
+      html body .mk-bar .mk-menu{top:auto !important;bottom:68px !important;right:-30px !important}
+    }
   `;
   document.head.appendChild(css);
   try { if (localStorage.getItem('mk_dark') === '1') document.documentElement.classList.add('mk-dark'); } catch (e) {}
@@ -106,16 +136,52 @@
     } catch (e) { return 0; }
   }
 
+
+  // iOS-style sliding glass "lens" that follows the finger / mouse over the buttons
+  let lens = null, cur = null;
+  function items() { return Array.from(bar.querySelectorAll('.mk-c')); }
+  function place(el, squash, instant) {
+    if (!lens || !el) return;
+    const br = bar.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const bw = parseFloat(getComputedStyle(bar).borderLeftWidth) || 0;
+    if (instant) lens.style.transition = 'none';
+    lens.style.width = r.width + 'px';
+    lens.style.transform = 'translateX(' + (r.left - br.left - bw) + 'px)';
+    items().forEach(x => x.classList.toggle('on', x === el));
+    if (instant) { void lens.offsetWidth; lens.style.transition = ''; }
+    if (squash) { lens.classList.add('sq'); setTimeout(() => lens.classList.remove('sq'), 280); }
+  }
+  function setupLens() {
+    lens = document.createElement('div');
+    lens.className = 'mk-lens';
+    bar.insertBefore(lens, bar.firstChild);
+    cur = items()[0];
+    items().forEach(el => {
+      el.addEventListener('pointerenter', () => place(el, true));
+      el.addEventListener('pointerdown', () => place(el, true));
+    });
+    requestAnimationFrame(() => requestAnimationFrame(() => place(cur, false, true)));
+  }
+  bar.addEventListener('pointerleave', () => place(cur, true));
+  bar.addEventListener('pointermove', e => {
+    if (!e.buttons) return;
+    const t = document.elementFromPoint(e.clientX, e.clientY);
+    const el = t && t.closest && t.closest('.mk-bar .mk-c');
+    if (el) place(el, false);
+  });
+  addEventListener('resize', () => place(cur, false, true));
+  addEventListener('load', () => place(cur, false, true));
+
   function render() {
     const u = get(), name = u.name || '', n = cartCount(), w = wl().length;
     bar.innerHTML = `
-      <a class="mk-c" href="./" aria-label="Home">${I.home}<span class="mk-tip">Home</span></a>
-      <a class="mk-c" href="./#cart" data-a="cart" aria-label="Cart">${I.cart}${n ? '<span class="mk-badge">' + n + '</span>' : ''}<span class="mk-tip">Cart</span></a>
-      <button class="mk-c" data-a="wish" aria-label="Wishlist">${I.heart}${w ? '<span class="mk-badge">' + w + '</span>' : ''}<span class="mk-tip">Wishlist</span></button>
-      <button class="mk-c" data-a="mode" aria-label="Mode">${I.mode}<span class="mk-tip">Dark / Light</span></button>
-      <button class="mk-c" data-a="settings" aria-label="Settings">${I.set}<span class="mk-tip">Settings</span></button>
+      <a class="mk-c" href="./" aria-label="Home">${I.home}<span class="mk-lab">Home</span></a>
+      <a class="mk-c" href="./#cart" data-a="cart" aria-label="Cart">${I.cart}${n ? '<span class="mk-badge">' + n + '</span>' : ''}<span class="mk-lab">Cart</span></a>
+      <button class="mk-c" data-a="wish" aria-label="Wishlist">${I.heart}${w ? '<span class="mk-badge">' + w + '</span>' : ''}<span class="mk-lab">Wishlist</span></button>
+      <button class="mk-c" data-a="mode" aria-label="Mode">${I.mode}<span class="mk-lab">Mode</span></button>
+      <button class="mk-c" data-a="settings" aria-label="Settings">${I.set}<span class="mk-lab">Settings</span></button>
       <div class="mk-acc">
-        <button class="mk-c" data-a="acc" aria-label="Account">${I.user}<span class="mk-tip">${name ? 'Hello, ' + esc(name) : 'Sign in'}</span></button>
+        <button class="mk-c" data-a="acc" aria-label="Account">${I.user}<span class="mk-lab">${name ? esc(name.length > 7 ? name.slice(0, 7) + '\u2026' : name) : 'Sign in'}</span></button>
         <div class="mk-menu">
           <div class="mk-hd">${name ? 'Hello, ' + esc(name) : 'Welcome to Mercado'}</div>
           <div data-a="settings">Settings</div>
@@ -125,12 +191,10 @@
       </div>`;
     bar.querySelectorAll('.mk-c').forEach(el => {
       const P = (k, v) => el.style.setProperty(k, v, 'important');
-      P('width', innerWidth < 900 ? '44px' : '46px'); P('height', innerWidth < 900 ? '44px' : '46px');
-      P('min-width', innerWidth < 900 ? '44px' : '46px'); P('padding', '0'); P('margin', '0'); P('border-radius', '50%');
-      P('background', 'linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.2))');
-      P('color', '#14213d'); P('border', '1px solid rgba(255,255,255,.7)'); P('box-shadow', '0 8px 24px rgba(20,33,61,.22), inset 0 1px 1px rgba(255,255,255,.95)');
-      P('flex', '0 0 auto'); P('overflow', 'visible'); P('text-shadow', 'none'); P('filter', 'none');
+      P('padding', '0'); P('margin', '0'); P('background', 'transparent'); P('border', '0'); P('box-shadow', 'none');
+      P('text-shadow', 'none'); P('filter', 'none'); P('flex', '0 0 auto'); P('overflow', 'visible');
     });
+    setupLens();
     bar.querySelectorAll('[data-a]').forEach(el => el.onclick = e => {
       e.stopPropagation();
       const a = el.dataset.a, acc = bar.querySelector('.mk-acc');
@@ -283,7 +347,7 @@
       while (w.parentElement && w.parentElement !== hdr && w.parentElement !== document.body) w = w.parentElement;
       if (!hdr || w === inp && w.parentElement === document.body) return;
             w.style.setProperty('position', 'fixed', 'important');
-      w.style.setProperty('top', '12px', 'important');
+      w.style.setProperty('top', '22px', 'important');
       w.style.setProperty('z-index', '9997', 'important');
       w.style.setProperty('left', '50%', 'important');
       w.style.setProperty('transform', 'translateX(-50%)', 'important');
