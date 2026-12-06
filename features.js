@@ -357,54 +357,53 @@
   }).catch(()=>{});
 })();
 
-/* ---- Version 6: Liquid glass dock, jelly press, pointer sheen (iOS 26 style) ---- */
+/* ---- Version 6: Liquid glass side menu (tap to open), jelly press, pointer sheen ---- */
 (function(){
   const $=id=>document.getElementById(id);
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
   const spring='cubic-bezier(.34,1.56,.64,1)';
   const css=document.createElement('style');
   css.textContent=`
-  body{padding-bottom:100px !important}
+  body{padding-bottom:30px !important}
   #theme{display:none !important}
-  #top{bottom:98px !important;right:16px !important}
-  /* dock */
-  #dock{position:fixed;left:50%;bottom:16px;translate:-50% 0;z-index:12;display:flex;gap:4px;padding:6px;border-radius:40px;
+  #top{bottom:18px !important;right:16px !important}
+  #dock{position:fixed;left:12px;bottom:18px;z-index:12;width:68px;padding:4px;border-radius:34px;display:flex;flex-direction:column;
     background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.22));
     -webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);
     border:1px solid rgba(255,255,255,.8);
     box-shadow:0 14px 40px rgba(60,60,140,.25),inset 0 1px 1px #fff,inset 0 -10px 18px rgba(255,255,255,.18);
     animation:dockin .8s ${spring} backwards .3s}
-  @keyframes dockin{from{translate:-50% 90px;opacity:0}}
+  @keyframes dockin{from{translate:-90px 0;opacity:0;scale:.5}}
+  #dock .items{display:flex;flex-direction:column;max-height:0;opacity:0;overflow:hidden;transition:max-height .55s ${spring},opacity .3s}
+  #dock.open .items{max-height:260px;opacity:1}
   #dock button.dk{position:relative;z-index:1;background:none !important;border:0 !important;box-shadow:none !important;color:#14142b !important;
-    width:68px;height:56px;border-radius:30px !important;padding:0 !important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 11px Arial,sans-serif;-webkit-tap-highlight-color:transparent}
-  #dock button.dk b{font-size:21px;line-height:1;transition:scale .35s ${spring}}
+    width:60px;height:56px;flex:none;border-radius:30px !important;padding:0 !important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 11px Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  #dock button.dk b{font-size:21px;line-height:1;transition:scale .35s ${spring},rotate .45s ${spring}}
   #dock button.dk.press b{scale:1.3}
-  #dock .lens{position:absolute;top:6px;left:0;height:56px;border-radius:30px;pointer-events:none;opacity:0;
+  #dock.open .tg b{rotate:90deg}
+  #dock .lens{position:absolute;left:4px;top:0;width:60px;height:56px;border-radius:30px;pointer-events:none;opacity:0;
     background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.25) 60%,rgba(255,255,255,.55));
     -webkit-backdrop-filter:blur(3px) saturate(220%) brightness(1.08);backdrop-filter:blur(3px) saturate(220%) brightness(1.08);
     border:1px solid #fff;box-shadow:0 8px 22px rgba(80,80,200,.3),inset 0 2px 3px #fff,inset 0 -6px 12px rgba(120,120,255,.18);
-    transition:translate .55s ${spring},width .45s ${spring},opacity .25s,scale .35s ${spring}}
+    transition:translate .55s ${spring},opacity .25s,scale .35s ${spring}}
   #dock .lens.on{opacity:1}
-  #dock .lens.press{scale:1.18 1.28}
+  #dock .lens.press{scale:1.18 1.18}
   #dock .lens.stretch{animation:stretch .55s ease}
-  @keyframes stretch{40%{transform:scale(1.28,.86)}70%{transform:scale(.94,1.08)}}
-  #dock .badge{position:absolute;top:4px;right:12px;min-width:18px;height:18px;border-radius:9px;background:#e0245e;color:#fff;font:700 11px/18px Arial,sans-serif;text-align:center;padding:0 5px}
+  @keyframes stretch{40%{transform:scale(.86,1.28)}70%{transform:scale(1.08,.94)}}
+  #dock .badge{position:absolute;top:4px;right:6px;min-width:18px;height:18px;border-radius:9px;background:#e0245e;color:#fff;font:700 11px/18px Arial,sans-serif;text-align:center;padding:0 5px}
   html[data-theme=dark] #dock{background:linear-gradient(135deg,rgba(70,76,130,.6),rgba(30,34,70,.45));border-color:rgba(255,255,255,.25)}
   html[data-theme=dark] #dock button.dk{color:#eceefb !important}
   html[data-theme=dark] #dock .lens{background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,.08) 60%,rgba(255,255,255,.2))}
-  /* jelly press */
   button:not(.heart):not(.dk){transition:transform .4s ${spring},filter .2s}
   button:not(.heart):not(.dk):active{scale:1 !important;transform:scale(1.08,.9)}
   @keyframes jelly{30%{transform:scale(1.1,.9)}55%{transform:scale(.95,1.06)}80%{transform:scale(1.03,.98)}}
   .cat:hover{animation:jelly .6s ease !important}
-  /* pointer sheen */
   .card,.cat,.hero,.info,#box>.pic{--mx:50%;--my:0%}
   .card::before,.cat::before,.hero::before,.info::before,#box>.pic::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;
     background:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.75),rgba(255,255,255,0) 55%);mix-blend-mode:soft-light}
   .card:hover::before,.cat:hover::before,.hero:hover::before,.info:hover::before,#box>.pic:hover::before{opacity:1}
   .cat,.info,#box>.pic{position:relative}
-  @media (max-width:420px){#dock button.dk{width:60px}}
-  @media (prefers-reduced-motion:reduce){#dock,#dock .lens,#dock b{animation:none !important;transition:none !important}}
+  @media (prefers-reduced-motion:reduce){#dock,#dock .lens,#dock b,#dock .items{animation:none !important;transition:none !important}}
   `;
   document.head.append(css);
 
@@ -415,30 +414,35 @@
   });
 
   const dock=el('nav');dock.id='dock';
-  const lens=el('div','lens');dock.append(lens);
-  const mk=(icon,label,fn)=>{const b=el('button','dk');b.type='button';b.append(el('b','',icon),el('span','',label));b.onclick=fn;dock.append(b);return b};
+  const lens=el('div','lens');
+  const box=el('div','items');
+  dock.append(lens,box);
+  const close=()=>{dock.classList.remove('open');lens.classList.remove('on');tg.querySelector('b').textContent='☰'};
+  const mk=(icon,label,fn,stay)=>{const b=el('button','dk');b.type='button';b.append(el('b','',icon),el('span','',label));b.onclick=()=>{fn();if(!stay)setTimeout(close,250)};box.append(b);return b};
   const home=mk('🏠','Home',()=>{if($('grid'))scrollTo({top:0,behavior:'smooth'});else location.href='./'});
   const cartB=mk('🛒','Cart',()=>{if($('open'))$('open').click();else location.href='./#cart'});
   const wish=mk('♥','Wishlist',()=>{const w=document.querySelector('.tools button');if(w)w.click();else location.href='./'});
-  const theme=mk('🌙','Mode',()=>{const t=$('theme');if(t)t.click()});
+  const theme=mk('🌙','Mode',()=>{const t=$('theme');if(t)t.click()},true);
   const badge=el('i','badge');badge.style.display='none';cartB.append(badge);
+  const tg=el('button','dk tg');tg.type='button';tg.setAttribute('aria-label','Menu');tg.append(el('b','','☰'),el('span','','Menu'));
+  tg.onclick=()=>{const o=dock.classList.toggle('open');tg.querySelector('b').textContent=o?'✕':'☰';if(!o)lens.classList.remove('on')};
+  dock.append(tg);
   document.body.append(dock);
+  document.addEventListener('pointerdown',e=>{if(!dock.contains(e.target))close()});
 
-  const items=[home,cartB,wish,theme];
+  const items=[home,cartB,wish,theme,tg];
   const moveTo=b=>{
     const d=dock.getBoundingClientRect(),r=b.getBoundingClientRect();
-    lens.style.width=r.width+'px';lens.style.translate=(r.left-d.left-1)+'px 0';
+    lens.style.translate='0 '+(r.top-d.top-1)+'px';
     lens.classList.remove('stretch');void lens.offsetWidth;lens.classList.add('stretch');
     lens.classList.add('on');
   };
   items.forEach(b=>{
     b.addEventListener('pointerenter',()=>moveTo(b));
-    b.addEventListener('focus',()=>moveTo(b));
     b.addEventListener('pointerdown',()=>{moveTo(b);b.classList.add('press');lens.classList.add('press')});
     ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{b.classList.remove('press');lens.classList.remove('press')}));
   });
   dock.addEventListener('pointerleave',()=>lens.classList.remove('on'));
-  dock.addEventListener('focusout',()=>lens.classList.remove('on'));
 
   const upd=()=>{
     let n=0;try{n=(JSON.parse(localStorage.getItem('cart'))||[]).reduce((s,x)=>s+((x[1]&&x[1].qty)||0),0)}catch(e){}
