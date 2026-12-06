@@ -1,60 +1,98 @@
-/* Mercado - account button with menu (works on the online GitHub version)
-   Add to index.html and product.html just above </head> or </body>:
-   <script src="account-menu.js" defer></script> */
+/* Mercado - round liquid-glass buttons at the top right
+   (Home, Cart, Wishlist, Mode, Settings, Account). Replaces the old account-menu.js.
+   Needs this line in index.html and product.html:  <script src="account-menu.js" defer></script> */
 (function () {
   const K = 'mercado_user';
   const get = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
   const put = u => { try { localStorage.setItem(K, JSON.stringify(u)); } catch (e) {} };
   const wl = () => { try { return JSON.parse(localStorage.getItem('wishlist')) || []; } catch (e) { return []; } };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   const css = document.createElement('style');
   css.textContent = `
-    .mk-acc{position:fixed;top:12px;right:16px;z-index:9998;font-family:system-ui,Arial,sans-serif}
-    .mk-btn{display:flex;align-items:center;gap:8px;background:#131921;color:#fff;border:1px solid #3a4553;border-radius:999px;
-      padding:8px 14px;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-    .mk-btn:hover{border-color:#febd69}
-    .mk-av{width:24px;height:24px;border-radius:50%;background:#febd69;color:#131921;font-weight:700;display:grid;place-items:center;font-size:13px}
-    .mk-menu{display:none;position:absolute;right:0;top:46px;width:230px;background:#fff;color:#111;border-radius:12px;
-      box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden}
+    .mk-bar{position:fixed;top:12px;right:16px;z-index:9998;display:flex;gap:10px;align-items:center;font-family:system-ui,Arial,sans-serif}
+    .mk-c{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(255,255,255,.55);
+      color:#14213d;background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.12));
+      backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);
+      box-shadow:0 8px 24px rgba(20,33,61,.22),inset 0 1px 1px rgba(255,255,255,.9),inset 0 -6px 12px rgba(255,255,255,.12);
+      transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s ease;text-decoration:none;padding:0}
+    .mk-c:hover{transform:translateY(-3px) scale(1.1);box-shadow:0 14px 30px rgba(20,33,61,.3),inset 0 1px 1px #fff}
+    .mk-c svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .mk-c .mk-tip{position:absolute;top:54px;left:50%;transform:translateX(-50%);background:rgba(20,33,61,.9);color:#fff;font-size:12px;
+      padding:4px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+    .mk-c:hover .mk-tip{opacity:1}
+    .mk-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#e63946;color:#fff;font-size:11px;
+      display:grid;place-items:center;padding:0 4px;font-weight:700}
+    .mk-av{font-weight:700;font-size:16px}
+    .mk-acc{position:relative}
+    .mk-menu{display:none;position:absolute;right:0;top:56px;width:220px;background:rgba(255,255,255,.82);backdrop-filter:blur(20px);
+      -webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.7);color:#111;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.3);overflow:hidden}
     .mk-acc.open .mk-menu{display:block}
     .mk-menu div{padding:12px 16px;font-size:14px;cursor:pointer}
-    .mk-menu div:hover{background:#f3f3f3}
-    .mk-menu .mk-hd{background:#f7f7f7;cursor:default;font-weight:600;border-bottom:1px solid #eee}
-    .mk-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:grid;place-items:center;font-family:system-ui,Arial,sans-serif}
-    .mk-card{background:#fff;color:#111;width:min(92vw,420px);max-height:86vh;overflow:auto;border-radius:14px;padding:22px}
+    .mk-menu div:hover{background:rgba(0,0,0,.06)}
+    .mk-menu .mk-hd{cursor:default;font-weight:600;border-bottom:1px solid rgba(0,0,0,.08)}
+    .mk-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);z-index:9999;display:grid;place-items:center;font-family:system-ui,Arial,sans-serif}
+    .mk-card{background:rgba(255,255,255,.9);color:#111;width:min(92vw,420px);max-height:86vh;overflow:auto;border-radius:20px;padding:22px;
+      border:1px solid rgba(255,255,255,.8);box-shadow:0 20px 60px rgba(0,0,0,.35)}
     .mk-card h3{margin:0 0 14px}
     .mk-card label{display:block;font-size:13px;margin:10px 0 4px;color:#555}
-    .mk-card input,.mk-card textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:8px;font:inherit}
+    .mk-card input,.mk-card textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccc;border-radius:10px;font:inherit}
     .mk-row{display:flex;gap:10px;margin-top:16px}
-    .mk-row button{flex:1;padding:10px;border-radius:8px;border:0;cursor:pointer;font-size:14px;background:#febd69}
+    .mk-row button{flex:1;padding:10px;border-radius:999px;border:0;cursor:pointer;font-size:14px;background:#febd69}
     .mk-row button.g{background:#eee}
     .mk-item{padding:8px 0;border-bottom:1px solid #eee}
     html.mk-dark{filter:invert(1) hue-rotate(180deg)} html.mk-dark img,html.mk-dark video{filter:invert(1) hue-rotate(180deg)}
+    .mk-hide{display:none !important}
+    @media (max-width:600px){.mk-bar{gap:6px;right:8px}.mk-c{width:40px;height:40px}.mk-c svg{width:19px;height:19px}}
   `;
   document.head.appendChild(css);
-  if (localStorage.getItem('mk_dark') === '1') document.documentElement.classList.add('mk-dark');
+  try { if (localStorage.getItem('mk_dark') === '1') document.documentElement.classList.add('mk-dark'); } catch (e) {}
 
-  const wrap = document.createElement('div');
-  wrap.className = 'mk-acc';
-  document.body.appendChild(wrap);
+  const I = {
+    home: '<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
+    cart: '<svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.4a2 2 0 002 1.6h8.2a2 2 0 002-1.5L21 7H6"/></svg>',
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 018-3 4.6 4.6 0 018 3c0 5.8-8 11-8 11z"/></svg>',
+    mode: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg>',
+    set: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3h0a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5h0a1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8v0a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>'
+  };
 
-  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+  const bar = document.createElement('div');
+  bar.className = 'mk-bar';
+  document.body.appendChild(bar);
+
+  function cartCount() {
+    try {
+      const arr = JSON.parse(localStorage.getItem('cart')) || [];
+      return arr.reduce((n, e) => n + ((Array.isArray(e) ? (e[1] && (e[1].qty || e[1].quantity)) : (e.qty || e.quantity)) || 1), 0);
+    } catch (e) { return 0; }
+  }
 
   function render() {
-    const u = get(), name = u.name || '';
-    wrap.innerHTML = `<button class="mk-btn" type="button"><span class="mk-av">${esc((name || '?')[0].toUpperCase())}</span>
-      <span>${name ? 'Hello, ' + esc(name) : 'Sign in'}</span><span>&#9662;</span></button>
-      <div class="mk-menu">
-        <div class="mk-hd">${name ? esc(name) : 'Welcome to Mercado'}</div>
-        <div data-a="settings">&#9881; Settings</div>
-        <div data-a="wish">&#9825; Wishlist</div>
-        <div data-a="addr">&#128205; Saved address</div>
-        <div data-a="out">&#10140; ${name ? 'Logout' : 'Sign in'}</div>
+    const u = get(), name = u.name || '', n = cartCount(), w = wl().length;
+    bar.innerHTML = `
+      <a class="mk-c" href="./" aria-label="Home">${I.home}<span class="mk-tip">Home</span></a>
+      <a class="mk-c" href="./#cart" aria-label="Cart">${I.cart}${n ? '<span class="mk-badge">' + n + '</span>' : ''}<span class="mk-tip">Cart</span></a>
+      <button class="mk-c" data-a="wish" aria-label="Wishlist">${I.heart}${w ? '<span class="mk-badge">' + w + '</span>' : ''}<span class="mk-tip">Wishlist</span></button>
+      <button class="mk-c" data-a="mode" aria-label="Mode">${I.mode}<span class="mk-tip">Dark / Light</span></button>
+      <button class="mk-c" data-a="settings" aria-label="Settings">${I.set}<span class="mk-tip">Settings</span></button>
+      <div class="mk-acc">
+        <button class="mk-c" data-a="acc" aria-label="Account"><span class="mk-av">${esc((name || '?')[0].toUpperCase())}</span><span class="mk-tip">${name ? 'Hello, ' + esc(name) : 'Sign in'}</span></button>
+        <div class="mk-menu">
+          <div class="mk-hd">${name ? 'Hello, ' + esc(name) : 'Welcome to Mercado'}</div>
+          <div data-a="settings">Settings</div>
+          <div data-a="addr">Saved address</div>
+          <div data-a="out">${name ? 'Logout' : 'Sign in'}</div>
+        </div>
       </div>`;
-    wrap.querySelector('.mk-btn').onclick = e => { e.stopPropagation(); wrap.classList.toggle('open'); };
-    wrap.querySelectorAll('.mk-menu [data-a]').forEach(d => d.onclick = () => { wrap.classList.remove('open'); act(d.dataset.a); });
+    bar.querySelectorAll('[data-a]').forEach(el => el.onclick = e => {
+      e.stopPropagation();
+      const a = el.dataset.a, acc = bar.querySelector('.mk-acc');
+      if (a === 'acc') { acc.classList.toggle('open'); return; }
+      acc.classList.remove('open');
+      act(a);
+    });
   }
-  document.addEventListener('click', () => wrap.classList.remove('open'));
+  document.addEventListener('click', () => { const a = bar.querySelector('.mk-acc'); if (a) a.classList.remove('open'); });
 
   function modal(html) {
     const m = document.createElement('div');
@@ -72,17 +110,11 @@
       <label>Email</label><input id="mke" value="${esc(u.email || '')}">
       <label>Phone</label><input id="mkp" value="${esc(u.phone || '')}">`}
       <label>Delivery address</label><textarea id="mka" rows="3">${esc(u.address || '')}</textarea>
-      ${addrOnly ? '' : `<label><input type="checkbox" id="mkd" style="width:auto" ${localStorage.getItem('mk_dark') === '1' ? 'checked' : ''}> Dark mode</label>`}
       <div class="mk-row"><button class="g" id="mkc">Cancel</button><button id="mks">Save</button></div>`);
     m.querySelector('#mkc').onclick = () => m.remove();
     m.querySelector('#mks').onclick = () => {
       const n = Object.assign({}, get());
-      if (!addrOnly) {
-        n.name = m.querySelector('#mkn').value.trim(); n.email = m.querySelector('#mke').value.trim(); n.phone = m.querySelector('#mkp').value.trim();
-        const d = m.querySelector('#mkd').checked;
-        localStorage.setItem('mk_dark', d ? '1' : '0');
-        document.documentElement.classList.toggle('mk-dark', d);
-      }
+      if (!addrOnly) { n.name = m.querySelector('#mkn').value.trim(); n.email = m.querySelector('#mke').value.trim(); n.phone = m.querySelector('#mkp').value.trim(); }
       n.address = m.querySelector('#mka').value.trim();
       put(n); m.remove(); render();
     };
@@ -104,10 +136,37 @@
     if (a === 'settings') settings(false);
     else if (a === 'addr') settings(true);
     else if (a === 'wish') wish();
-    else if (a === 'out') {
-      if (get().name) { try { localStorage.removeItem(K); } catch (e) {} render(); }
-      else settings(false);
+    else if (a === 'mode') {
+      const d = !document.documentElement.classList.contains('mk-dark');
+      document.documentElement.classList.toggle('mk-dark', d);
+      try { localStorage.setItem('mk_dark', d ? '1' : '0'); } catch (e) {}
+    } else if (a === 'out') {
+      if (get().name) { try { localStorage.removeItem(K); } catch (e) {} render(); } else settings(false);
     }
   }
+
+  // Hide the old left side bar (Home/Cart/Wishlist/Mode/Settings) and the old "Cart" link,
+  // because the same buttons are now round glass buttons at the top right.
+  function hideOld() {
+    document.querySelectorAll('body *').forEach(el => {
+      if (bar.contains(el) || el === bar || el.dataset.mkSeen) return;
+      const cs = getComputedStyle(el);
+      if (cs.position !== 'fixed') return;
+      const t = el.textContent || '';
+      if (/Wishlist/.test(t) && /Settings/.test(t) && /Home/.test(t) && el.getBoundingClientRect().left < 200) {
+        el.classList.add('mk-hide'); el.dataset.mkSeen = '1';
+      }
+    });
+    document.querySelectorAll('header a[href$="#cart"]').forEach(a => a.classList.add('mk-hide'));
+  }
+
   render();
+  hideOld();
+  let tries = 0;
+  const t = setInterval(() => { hideOld(); if (++tries > 15) clearInterval(t); }, 400);
+  setInterval(() => {
+    const n = cartCount();
+    const b = bar.querySelector('a[aria-label="Cart"] .mk-badge');
+    if ((b ? +b.textContent : 0) !== n) render();
+  }, 1000);
 })();
