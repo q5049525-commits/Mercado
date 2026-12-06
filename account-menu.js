@@ -27,14 +27,14 @@
     .mk-av{font-weight:700;font-size:16px;position:relative;z-index:1}
     .mk-c svg{position:relative;z-index:1}
     .mk-acc{position:relative}
-    .mk-menu{display:none;position:absolute;right:0;top:56px;width:220px;background:rgba(255,255,255,.82);backdrop-filter:blur(20px);
-      -webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.7);color:#111;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.3);overflow:hidden}
+    .mk-menu{display:none;position:absolute;right:0;top:56px;width:220px;background:linear-gradient(145deg,rgba(255,255,255,.6),rgba(255,255,255,.22));backdrop-filter:blur(26px) saturate(190%);
+      -webkit-backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,.75);color:#14213d;border-radius:20px;padding:6px;box-shadow:0 18px 46px rgba(20,33,61,.3),inset 0 1px 1px rgba(255,255,255,.95);overflow:hidden}
     .mk-acc.open .mk-menu{display:block}
-    .mk-menu div{padding:12px 16px;font-size:14px;cursor:pointer}
-    .mk-menu div:hover{background:rgba(0,0,0,.06)}
+    .mk-menu div{padding:12px 16px;font-size:14px;cursor:pointer;border-radius:14px}
+    .mk-menu div:hover{background:rgba(255,255,255,.55)}
     .mk-menu .mk-hd{cursor:default;font-weight:600;border-bottom:1px solid rgba(0,0,0,.08)}
     .mk-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);z-index:9999;display:grid;place-items:center;font-family:system-ui,Arial,sans-serif}
-    .mk-card{background:rgba(255,255,255,.9);color:#111;width:min(92vw,420px);max-height:86vh;overflow:auto;border-radius:20px;padding:22px;
+    .mk-card{background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.45));backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);color:#111;width:min(92vw,420px);max-height:86vh;overflow:auto;border-radius:20px;padding:22px;
       border:1px solid rgba(255,255,255,.8);box-shadow:0 20px 60px rgba(0,0,0,.35)}
     .mk-card h3{margin:0 0 14px}
     .mk-card label{display:block;font-size:13px;margin:10px 0 4px;color:#555}
@@ -45,6 +45,23 @@
     .mk-item{padding:8px 0;border-bottom:1px solid #eee}
     html.mk-dark{filter:invert(1) hue-rotate(180deg)} html.mk-dark img,html.mk-dark video{filter:invert(1) hue-rotate(180deg)}
     .mk-hide{display:none !important}
+    .mk-sel{position:relative;display:inline-block;vertical-align:middle}
+    .mk-sel .mk-selb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 22px;border-radius:999px;
+      font:inherit;font-weight:600;color:#14213d;background:linear-gradient(145deg,rgba(255,255,255,.65),rgba(255,255,255,.22));
+      border:1px solid rgba(255,255,255,.75);backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);
+      box-shadow:0 8px 22px rgba(20,33,61,.18),inset 0 1px 1px rgba(255,255,255,.95);transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+    .mk-sel .mk-selb:hover{transform:translateY(-2px)}
+    .mk-sel .mk-selb::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+    .mk-sel.open .mk-selb::after{transform:rotate(225deg)}
+    .mk-sel .mk-sell{display:none;position:absolute;left:0;top:calc(100% + 8px);min-width:100%;z-index:9990;padding:6px;border-radius:20px;
+      background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.3));backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
+      border:1px solid rgba(255,255,255,.8);box-shadow:0 18px 46px rgba(20,33,61,.3),inset 0 1px 1px rgba(255,255,255,.95);color:#14213d;
+      animation:mkPop .18s ease both;max-height:60vh;overflow:auto}
+    .mk-sel.open .mk-sell{display:block}
+    .mk-sel .mk-sell div{padding:11px 18px;border-radius:14px;cursor:pointer;white-space:nowrap;font:inherit;font-size:15px}
+    .mk-sel .mk-sell div:hover{background:rgba(255,255,255,.6)}
+    .mk-sel .mk-sell div.on{background:rgba(255,255,255,.8);font-weight:700}
+    @keyframes mkPop{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
     @media (prefers-reduced-motion:no-preference){
       html{scroll-behavior:smooth}
       @keyframes mkIn{from{opacity:0}to{opacity:1}}
@@ -275,6 +292,45 @@
     } catch (e) {}
   }
 
+
+  // Replace the plain browser dropdown lists with liquid-glass ones
+  function glassSelects() {
+    document.querySelectorAll('select').forEach(sel => {
+      if (sel.dataset.mkg || sel.closest('.mk-modal')) return;
+      sel.dataset.mkg = '1';
+      const w = document.createElement('div'); w.className = 'mk-sel';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'mk-selb';
+      const list = document.createElement('div'); list.className = 'mk-sell';
+      w.appendChild(b); w.appendChild(list);
+      sel.insertAdjacentElement('afterend', w);
+      ['position:absolute','opacity:0','pointer-events:none','width:1px','height:1px','margin:0','padding:0','border:0'].forEach(r => { const [k, v] = r.split(':'); sel.style.setProperty(k, v, 'important'); });
+      sel.setAttribute('tabindex', '-1'); sel.setAttribute('aria-hidden', 'true');
+      const label = () => { const o = sel.options[sel.selectedIndex]; b.textContent = o ? o.text : ''; };
+      const build = () => {
+        list.innerHTML = '';
+        Array.from(sel.options).forEach((o, i) => {
+          const d = document.createElement('div'); d.textContent = o.text;
+          if (i === sel.selectedIndex) d.className = 'on';
+          d.onclick = e => {
+            e.stopPropagation(); sel.selectedIndex = i;
+            sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true }));
+            label(); w.classList.remove('open');
+          };
+          list.appendChild(d);
+        });
+      };
+      b.onclick = e => {
+        e.stopPropagation();
+        document.querySelectorAll('.mk-sel.open').forEach(x => { if (x !== w) x.classList.remove('open'); });
+        build(); w.classList.toggle('open');
+      };
+      sel.addEventListener('change', label);
+      label();
+    });
+  }
+  document.addEventListener('click', () => document.querySelectorAll('.mk-sel.open').forEach(x => x.classList.remove('open')));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.mk-sel.open').forEach(x => x.classList.remove('open')); });
+
   function glassCTA() {
     document.querySelectorAll('button,a').forEach(el => {
       if (bar.contains(el) || el.closest('.mk-modal')) return;
@@ -359,11 +415,12 @@
   render();
   hideOld();
   glassCTA();
+  glassSelects();
   centreSearch();
   setTimeout(centreSearch, 600);
   let tries = 0;
-  const t = setInterval(() => { hideOld(); glassCTA(); centreSearch(); if (++tries > 15) clearInterval(t); }, 400);
-  setInterval(glassCTA, 1500);
+  const t = setInterval(() => { hideOld(); glassCTA(); glassSelects(); centreSearch(); if (++tries > 15) clearInterval(t); }, 400);
+  setInterval(() => { glassCTA(); glassSelects(); }, 1500);
   setInterval(() => {
     const n = cartCount();
     const b = bar.querySelector('a[aria-label="Cart"] .mk-badge');
