@@ -45,6 +45,11 @@
     .mk-item{padding:8px 0;border-bottom:1px solid #eee}
     html.mk-dark{filter:invert(1) hue-rotate(180deg)} html.mk-dark img,html.mk-dark video{filter:invert(1) hue-rotate(180deg)}
     .mk-hide{display:none !important}
+    html body .mk-cta{background:linear-gradient(145deg,rgba(255,196,120,.85),rgba(255,160,60,.45)) !important;color:#14213d !important;
+      border:1px solid rgba(255,255,255,.75) !important;backdrop-filter:blur(16px) saturate(180%) !important;-webkit-backdrop-filter:blur(16px) saturate(180%) !important;
+      box-shadow:0 8px 22px rgba(231,118,0,.28),inset 0 1px 1px rgba(255,255,255,.95),inset 0 -6px 12px rgba(255,255,255,.18) !important;
+      text-shadow:none !important;font-weight:700 !important;border-radius:999px !important;transition:transform .2s cubic-bezier(.3,1.6,.5,1) !important}
+    html body .mk-cta:hover{transform:translateY(-2px) scale(1.03) !important}
     @media (max-width:600px){.mk-bar{gap:6px;right:8px}.mk-c{width:40px;height:40px}.mk-c svg{width:19px;height:19px}}
   `;
   document.head.appendChild(css);
@@ -186,21 +191,32 @@
       let w = inp, hdr = inp.closest('header,nav') || (inp.parentElement && inp.parentElement.parentElement);
       while (w.parentElement && w.parentElement !== hdr && w.parentElement !== document.body) w = w.parentElement;
       if (!hdr || w === inp && w.parentElement === document.body) return;
-      if (getComputedStyle(hdr).position === 'static') hdr.style.position = 'relative';
-      w.style.setProperty('position', 'absolute', 'important');
+            w.style.setProperty('position', 'fixed', 'important');
+      w.style.setProperty('top', '12px', 'important');
+      w.style.setProperty('z-index', '9997', 'important');
       w.style.setProperty('left', '50%', 'important');
       w.style.setProperty('transform', 'translateX(-50%)', 'important');
-      w.style.setProperty('width', 'min(560px, 38vw)', 'important');
+      w.style.setProperty('width', 'min(520px, 34vw)', 'important');
       w.style.setProperty('margin', '0', 'important');
     } catch (e) {}
   }
 
+  function glassCTA() {
+    document.querySelectorAll('button,a').forEach(el => {
+      if (bar.contains(el) || el.closest('.mk-modal')) return;
+      const tx = (el.textContent || '').trim();
+      if (/^(add to cart|shop now|buy now|place order)/i.test(tx) && tx.length < 24) el.classList.add('mk-cta');
+    });
+  }
+
   render();
   hideOld();
+  glassCTA();
   centreSearch();
   setTimeout(centreSearch, 600);
   let tries = 0;
-  const t = setInterval(() => { hideOld(); if (++tries > 15) clearInterval(t); }, 400);
+  const t = setInterval(() => { hideOld(); glassCTA(); centreSearch(); if (++tries > 15) clearInterval(t); }, 400);
+  setInterval(glassCTA, 1500);
   setInterval(() => {
     const n = cartCount();
     const b = bar.querySelector('a[aria-label="Cart"] .mk-badge');
