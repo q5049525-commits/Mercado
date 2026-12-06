@@ -365,22 +365,23 @@
   const css=document.createElement('style');
   css.textContent=`
   body{padding-bottom:30px !important}
+  @media (max-width:700px){#dock{top:150px !important}#set{top:150px !important}}
   #theme{display:none !important}
   #top{bottom:18px !important;right:16px !important}
-  #dock{position:fixed;left:12px;bottom:18px;z-index:12;width:68px;padding:4px;border-radius:34px;display:flex;flex-direction:column;
+  #dock{position:fixed;left:0;top:92px;z-index:12;width:68px;padding:4px 4px 4px 2px;border-radius:0 34px 34px 0;display:flex;flex-direction:column-reverse;
     background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.22));
     -webkit-backdrop-filter:blur(22px) saturate(190%);backdrop-filter:blur(22px) saturate(190%);
     border:1px solid rgba(255,255,255,.8);
     box-shadow:0 14px 40px rgba(60,60,140,.25),inset 0 1px 1px #fff,inset 0 -10px 18px rgba(255,255,255,.18);
     animation:dockin .8s ${spring} backwards .3s}
-  @keyframes dockin{from{translate:-90px 0;opacity:0;scale:.5}}
+  @keyframes dockin{from{translate:-90px 0;opacity:0}}
   #dock .items{display:flex;flex-direction:column;max-height:0;opacity:0;overflow:hidden;transition:max-height .55s ${spring},opacity .3s}
   #dock.open .items{max-height:340px;opacity:1}
   #dock button.dk{position:relative;z-index:1;background:none !important;border:0 !important;box-shadow:none !important;color:#14142b !important;
     width:60px;height:56px;flex:none;border-radius:30px !important;padding:0 !important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 11px Arial,sans-serif;-webkit-tap-highlight-color:transparent}
   #dock button.dk b{font-size:21px;line-height:1;transition:scale .35s ${spring},rotate .45s ${spring}}
   #dock button.dk.press b{scale:1.3}
-  #dock.open .tg b{rotate:90deg}
+  #dock .tg{height:48px !important}#dock .tg b{font-size:24px !important}
   #dock .lens{position:absolute;left:4px;top:0;width:60px;height:56px;border-radius:30px;pointer-events:none;opacity:0;
     background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.25) 60%,rgba(255,255,255,.55));
     -webkit-backdrop-filter:blur(3px) saturate(220%) brightness(1.08);backdrop-filter:blur(3px) saturate(220%) brightness(1.08);
@@ -417,7 +418,7 @@
   const lens=el('div','lens');
   const box=el('div','items');
   dock.append(lens,box);
-  const close=()=>{dock.classList.remove('open');lens.classList.remove('on');tg.querySelector('b').textContent='☰'};
+  const close=()=>{dock.classList.remove('open');lens.classList.remove('on');tg.querySelector('b').textContent='❯'};
   const mk=(icon,label,fn,stay)=>{const b=el('button','dk');b.type='button';b.append(el('b','',icon),el('span','',label));b.onclick=()=>{fn();if(!stay)setTimeout(close,250)};box.append(b);return b};
   const home=mk('🏠','Home',()=>{if($('grid'))scrollTo({top:0,behavior:'smooth'});else location.href='./'});
   const cartB=mk('🛒','Cart',()=>{if($('open'))$('open').click();else location.href='./#cart'});
@@ -425,8 +426,8 @@
   const theme=mk('🌙','Mode',()=>{const t=$('theme');if(t)t.click()},true);
   const setB=mk('⚙️','Settings',()=>{window.skkSettings&&window.skkSettings()},true);
   const badge=el('i','badge');badge.style.display='none';cartB.append(badge);
-  const tg=el('button','dk tg');tg.type='button';tg.setAttribute('aria-label','Menu');tg.append(el('b','','☰'),el('span','','Menu'));
-  tg.onclick=()=>{const o=dock.classList.toggle('open');tg.querySelector('b').textContent=o?'✕':'☰';if(!o)lens.classList.remove('on')};
+  const tg=el('button','dk tg');tg.type='button';tg.setAttribute('aria-label','Menu');tg.append(el('b','','❯'));
+  tg.onclick=()=>{const o=dock.classList.toggle('open');tg.querySelector('b').textContent=o?'❮':'❯';if(!o)lens.classList.remove('on')};
   dock.append(tg);
   document.body.append(dock);
   document.addEventListener('pointerdown',e=>{if(!dock.contains(e.target))close()});
@@ -469,11 +470,11 @@
     header a,.card>button,.hero button,#cart button,.info button{filter:hue-rotate(${S.hue}deg)}
     ${S.anim?'':'*,*::before,*::after{animation:none !important;transition:none !important}'}
     ${S.compact?'#grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr)) !important}':''}
-    #set{position:fixed;left:92px;bottom:18px;z-index:13;width:270px;max-width:calc(100vw - 104px);padding:14px;border-radius:26px;
+    #set{position:fixed;left:80px;top:92px;z-index:13;width:270px;max-width:calc(100vw - 92px);padding:14px;border-radius:26px;
       background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,.35));
       -webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);
       border:1px solid rgba(255,255,255,.85);box-shadow:0 18px 50px rgba(60,60,140,.3),inset 0 1px 1px #fff;color:#14142b;font:14px Arial,sans-serif;
-      transform-origin:left bottom;transition:transform .5s ${spring},opacity .25s;transform:scale(.4);opacity:0;pointer-events:none}
+      transform-origin:left top;transition:transform .5s ${spring},opacity .25s;transform:scale(.4);opacity:0;pointer-events:none}
     #set.open{transform:scale(1);opacity:1;pointer-events:auto}
     #set h3{margin:0 0 10px;font-size:16px}
     #set .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
