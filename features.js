@@ -335,3 +335,38 @@
     host.append(f);
   }).catch(()=>{});
 })();
+
+/* ---- Version 5: more photos per product (gallery.json) ---- */
+(function(){
+  if(!document.getElementById('box'))return;
+  const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  const css=document.createElement('style');
+  css.textContent=`
+  .thumbs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+  .thumbs button{width:64px;height:64px;padding:3px !important;border-radius:14px !important;background:#fff !important;border:2px solid transparent !important;box-shadow:0 2px 8px #0002 !important;cursor:pointer}
+  .thumbs button.on{border-color:#5b5bf0 !important}
+  .thumbs img{width:100%;height:100%;object-fit:contain;border-radius:10px;cursor:pointer}
+  #box>.pic{flex-direction:column}
+  `;
+  document.head.append(css);
+  const id=Number(new URLSearchParams(location.search).get('id'));
+  Promise.all([fetch('products.json').then(r=>r.json()),fetch('gallery.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]).then(([all,gal])=>{
+    const extra=gal[id];if(!extra||!extra.length)return;
+    const t=setInterval(()=>{
+      const pic=document.querySelector('#box>.pic'),main=pic&&pic.querySelector('img');
+      if(!main||pic.querySelector('.thumbs'))return;
+      clearInterval(t);
+      const first=main.getAttribute('src');
+      const list=[first,...extra.map(x=>x.replace(/^\//,''))];
+      const row=el('div','thumbs');
+      list.forEach((src,i)=>{
+        const b=el('button');b.type='button';if(i===0)b.className='on';
+        const im=el('img');im.src=src;im.alt='Photo '+(i+1);b.append(im);
+        b.onclick=()=>{main.src=src;row.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};
+        row.append(b);
+      });
+      pic.append(row);
+    },300);
+    setTimeout(()=>clearInterval(t),6000);
+  }).catch(()=>{});
+})();
