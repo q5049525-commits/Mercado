@@ -154,6 +154,11 @@
     .mk-tabs{display:flex;gap:10px;margin-bottom:12px}
     html body .mk-card .mk-tab{flex:1;background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(255,255,255,.4)) !important}
     html body .mk-card .mk-tab.on{background:linear-gradient(145deg,rgba(255,196,120,.95),rgba(255,160,60,.55)) !important}
+
+    .mk-bar.liq .mk-lens{background:radial-gradient(130% 150% at 28% 0%,rgba(255,255,255,.5),rgba(255,255,255,.08) 70%);
+      box-shadow:0 6px 18px rgba(20,33,61,.22),inset 0 0 0 1px rgba(255,255,255,.85),inset 3px 3px 7px rgba(255,255,255,.75),inset -3px -4px 9px rgba(120,150,255,.32)}
+    .mk-bar.liq.hold .mk-lens{background:radial-gradient(130% 150% at 28% 0%,rgba(255,255,255,.38),rgba(255,255,255,.03) 70%);
+      box-shadow:0 12px 30px rgba(20,33,61,.3),inset 0 0 0 1.5px rgba(255,255,255,.95),inset 4px 4px 9px rgba(255,255,255,.8),inset -4px -5px 11px rgba(120,150,255,.4)}
   `;
   document.head.appendChild(css);
   try { if (localStorage.getItem('mk_dark') === '1') document.documentElement.classList.add('mk-dark'); } catch (e) {}
@@ -210,13 +215,62 @@
     lens.style.translate = left + 'px 0';
     mark(nearest(x));
   }
+
+  // Real "liquid glass": the lens bends (refracts) the page behind it, like iOS 26.
+  // Uses an SVG displacement filter inside backdrop-filter (works in Chrome / Edge / Android Chrome).
+  const LIQ = /Chrome\//.test(navigator.userAgent) && !/CriOS|FxiOS|OPiOS/.test(navigator.userAgent);
+  let svgF = null;
+  function buildLiquid() {
+    if (!LIQ || !lens) return;
+    const W = lens.offsetWidth, H = lens.offsetHeight;
+    if (!W || !H) return;
+    const key = W + 'x' + H;
+    if (svgF && svgF.dataset.k === key) return;
+    const S = 2, cw = Math.round(W * S), ch = Math.round(H * S);
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d'), img = g.createImageData(cw, ch), d = img.data;
+    const hx = cw / 2, hy = ch / 2, r = Math.min(hx, hy), bezel = r * 0.85;
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const px = x + 0.5 - hx, py = y + 0.5 - hy;
+      const qx = Math.abs(px) - (hx - r), qy = Math.abs(py) - (hy - r);
+      const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+      const out = Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - r;   // <0 inside
+      const dist = -out;
+      let nx = 0, ny = 0;
+      if (ox > 0 || oy > 0) { const l = Math.hypot(ox, oy) || 1; nx = (ox / l) * Math.sign(px); ny = (oy / l) * Math.sign(py); }
+      else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
+      let m = 0;
+      if (dist > 0) { const t = Math.min(1, dist / bezel); m = Math.pow(1 - t, 2.2); }
+      const i = (y * cw + x) * 4;
+      d[i] = Math.round(128 - nx * m * 127);       // sample from inside: magnifies the rim
+      d[i + 1] = Math.round(128 - ny * m * 127);
+      d[i + 2] = 128; d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    const url = c.toDataURL('image/png');
+    if (!svgF) {
+      svgF = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svgF.setAttribute('width', '0'); svgF.setAttribute('height', '0');
+      svgF.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none';
+      document.body.appendChild(svgF);
+    }
+    svgF.dataset.k = key;
+    svgF.innerHTML = '<filter id="mk-liq" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '" color-interpolation-filters="sRGB">' +
+      '<feImage href="' + url + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" result="map"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + Math.round(Math.min(W, H) * 1.0) + '" xChannelSelector="R" yChannelSelector="G"/></filter>';
+    bar.classList.add('liq');
+    const bf = 'url(#mk-liq) blur(0.6px) saturate(1.9) brightness(1.1)';
+    lens.style.setProperty('backdrop-filter', bf, 'important');
+    lens.style.setProperty('-webkit-backdrop-filter', bf, 'important');
+  }
+
   function setupLens() {
     lens = document.createElement('div');
     lens.className = 'mk-lens';
     bar.insertBefore(lens, bar.firstChild);
     cur = items()[0];
     items().forEach(el => el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !down) place(el, true); }));
-    requestAnimationFrame(() => requestAnimationFrame(() => place(cur, false, true)));
+    requestAnimationFrame(() => requestAnimationFrame(() => { place(cur, false, true); buildLiquid(); }));
   }
   bar.addEventListener('pointerdown', e => {
     if (e.button) return;
@@ -245,7 +299,7 @@
   bar.addEventListener('pointerup', release);
   bar.addEventListener('pointercancel', release);
   bar.addEventListener('pointerleave', e => { if (!down && e.pointerType === 'mouse') place(cur, true); });
-  addEventListener('resize', () => place(cur, false, true));
+  addEventListener('resize', () => { place(cur, false, true); buildLiquid(); });
   addEventListener('load', () => place(cur, false, true));
 
   function render() {
