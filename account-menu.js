@@ -159,6 +159,16 @@
       box-shadow:0 6px 18px rgba(20,33,61,.22),inset 0 0 0 1px rgba(255,255,255,.85),inset 3px 3px 7px rgba(255,255,255,.75),inset -3px -4px 9px rgba(120,150,255,.32)}
     .mk-bar.liq.hold .mk-lens{background:radial-gradient(130% 150% at 28% 0%,rgba(255,255,255,.38),rgba(255,255,255,.03) 70%);
       box-shadow:0 12px 30px rgba(20,33,61,.3),inset 0 0 0 1.5px rgba(255,255,255,.95),inset 4px 4px 9px rgba(255,255,255,.8),inset -4px -5px 11px rgba(120,150,255,.4)}
+
+    .mk-lens{top:3px !important;bottom:3px !important}
+    .mk-bar.liq .mk-lens{scale:1.06 1.04;background:radial-gradient(130% 150% at 28% 0%,rgba(255,255,255,.42),rgba(255,255,255,.06) 70%);
+      box-shadow:0 12px 28px rgba(20,33,61,.28),inset 0 0 0 2px rgba(255,255,255,.9),inset 7px 7px 14px rgba(255,255,255,.8),inset -6px -8px 16px rgba(110,140,255,.42),inset 0 -2px 3px rgba(255,255,255,.5)}
+    .mk-bar.liq.hold .mk-lens{scale:1.34 1.55;box-shadow:0 18px 40px rgba(20,33,61,.36),inset 0 0 0 2.5px rgba(255,255,255,.95),inset 9px 9px 18px rgba(255,255,255,.85),inset -8px -10px 20px rgba(110,140,255,.5),inset 0 -3px 4px rgba(255,255,255,.6)}
+    .mk-lens::before{content:'';position:absolute;left:14%;right:14%;top:4px;height:34%;border-radius:50%;pointer-events:none;
+      background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,0))}
+    .mk-lens::after{content:'';position:absolute;left:22%;right:22%;bottom:3px;height:16%;border-radius:50%;pointer-events:none;
+      background:linear-gradient(rgba(255,255,255,0),rgba(175,195,255,.55))}
+    html body .mk-bar{border-width:1.5px !important;box-shadow:0 16px 40px rgba(20,33,61,.3),inset 0 2px 2px rgba(255,255,255,.95),inset 0 -3px 6px rgba(120,150,255,.22) !important}
   `;
   document.head.appendChild(css);
   try { if (localStorage.getItem('mk_dark') === '1') document.documentElement.classList.add('mk-dark'); } catch (e) {}
@@ -229,7 +239,7 @@
     const S = 2, cw = Math.round(W * S), ch = Math.round(H * S);
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
     const g = c.getContext('2d'), img = g.createImageData(cw, ch), d = img.data;
-    const hx = cw / 2, hy = ch / 2, r = Math.min(hx, hy), bezel = r * 0.85;
+    const hx = cw / 2, hy = ch / 2, r = Math.min(hx, hy), bezel = r * 1.0;
     for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
       const px = x + 0.5 - hx, py = y + 0.5 - hy;
       const qx = Math.abs(px) - (hx - r), qy = Math.abs(py) - (hy - r);
@@ -240,7 +250,7 @@
       if (ox > 0 || oy > 0) { const l = Math.hypot(ox, oy) || 1; nx = (ox / l) * Math.sign(px); ny = (oy / l) * Math.sign(py); }
       else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
       let m = 0;
-      if (dist > 0) { const t = Math.min(1, dist / bezel); m = Math.pow(1 - t, 2.2); }
+      if (dist > 0) { const t = Math.min(1, dist / bezel); m = Math.pow(1 - t, 1.6); }
       const i = (y * cw + x) * 4;
       d[i] = Math.round(128 - nx * m * 127);       // sample from inside: magnifies the rim
       d[i + 1] = Math.round(128 - ny * m * 127);
@@ -257,7 +267,7 @@
     svgF.dataset.k = key;
     svgF.innerHTML = '<filter id="mk-liq" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '" color-interpolation-filters="sRGB">' +
       '<feImage href="' + url + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" result="map"/>' +
-      '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + Math.round(Math.min(W, H) * 1.0) + '" xChannelSelector="R" yChannelSelector="G"/></filter>';
+      '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + Math.round(Math.min(W, H) * 1.5) + '" xChannelSelector="R" yChannelSelector="G"/></filter>';
     bar.classList.add('liq');
     const bf = 'url(#mk-liq) blur(0.6px) saturate(1.9) brightness(1.1)';
     lens.style.setProperty('backdrop-filter', bf, 'important');
