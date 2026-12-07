@@ -169,6 +169,28 @@
     .mk-lens::after{content:'';position:absolute;left:22%;right:22%;bottom:3px;height:16%;border-radius:50%;pointer-events:none;
       background:linear-gradient(rgba(255,255,255,0),rgba(175,195,255,.55))}
     html body .mk-bar{border-width:1.5px !important;box-shadow:0 16px 40px rgba(20,33,61,.3),inset 0 2px 2px rgba(255,255,255,.95),inset 0 -3px 6px rgba(120,150,255,.22) !important}
+
+    .mk-row .mk-fld{flex:2;margin:0;padding:10px 12px;box-sizing:border-box;border:1px solid rgba(0,0,0,.15);border-radius:999px;font:inherit;background:rgba(255,255,255,.75);color:#111;min-width:0}
+    .mk-ord{padding:12px 0;border-top:1px solid rgba(0,0,0,.08)}
+    .mk-tl{display:flex;margin:12px 0 4px}
+    .mk-s{flex:1;text-align:center;font-size:10px;position:relative;color:#888;line-height:1.2;padding:0 1px}
+    .mk-s i{display:block;width:12px;height:12px;border-radius:50%;background:#ccd;margin:0 auto 5px;position:relative;z-index:1}
+    .mk-s::after{content:'';position:absolute;top:5px;left:50%;width:100%;height:2px;background:#ccd}
+    .mk-s:last-child::after{display:none}
+    .mk-s.on{color:#14213d;font-weight:600} .mk-s.on i{background:#0a84ff;box-shadow:0 0 0 3px rgba(10,132,255,.25)} .mk-s.on::after{background:#0a84ff}
+    html body .mk-card .mk-ob{padding:8px 14px !important;border-radius:999px !important;font-size:13px;font-weight:600;color:#14213d !important;
+      background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(255,255,255,.4)) !important;border:1px solid rgba(255,255,255,.9) !important;box-shadow:0 4px 12px rgba(20,33,61,.15) !important}
+    html body .mk-card .mk-ob.red{color:#c1121f !important}
+    .mk-recsec{max-width:1100px;margin:30px auto;padding:0 16px;box-sizing:border-box;font-family:system-ui,Arial,sans-serif;color:#14213d}
+    .mk-recsec h2{margin:0 0 12px;font-size:22px}
+    .mk-strip{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 16px;scroll-snap-type:x proximity}
+    .mk-rc{flex:0 0 156px;scroll-snap-align:start;text-decoration:none;color:#14213d;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:6px;
+      background:linear-gradient(145deg,rgba(255,255,255,.7),rgba(255,255,255,.35));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+      border:1px solid rgba(255,255,255,.85);box-shadow:0 8px 22px rgba(20,33,61,.14),inset 0 1px 1px #fff;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+    .mk-rc:hover{transform:translateY(-4px)}
+    .mk-rc img{width:100%;height:120px;object-fit:contain;border-radius:12px}
+    .mk-rc span{font-size:13px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .mk-rc b{font-size:14px}
   `;
   document.head.appendChild(css);
   try { if (localStorage.getItem('mk_dark') === '1') document.documentElement.classList.add('mk-dark'); } catch (e) {}
@@ -325,6 +347,7 @@
         <div class="mk-menu">
           <div class="mk-hd">${name ? 'Hello, ' + esc(name) : 'Welcome to Mercado'}</div>
           <div data-a="settings">Settings</div>
+          <div data-a="orders">My orders</div>
           <div data-a="addr">Saved address</div>
           <div data-a="out">${name ? 'Logout' : 'Sign in'}</div>
         </div>
@@ -391,6 +414,7 @@
   function saveCart(r) { try { localStorage.setItem('cart', JSON.stringify(r)); } catch (e) {} }
   const inr = n => '\u20B9' + Number(n || 0).toLocaleString('en-IN');
 
+  let ctx = null;
   function cartModal() {
     const m = modal('<h3>Your Cart</h3><div id="mkcart">Loading...</div>');
     m.onclick = e => { if (e.target === m) m.remove(); };
@@ -401,6 +425,7 @@
       function draw() {
         const raw = rawCart();
         let total = 0;
+        const lines = [];
         const rows = raw.map((e, i) => {
           const id = Array.isArray(e) ? e[0] : e.id;
           const it = Array.isArray(e) ? (e[1] || {}) : e;
@@ -408,6 +433,7 @@
           const qty = it.qty || it.quantity || 1;
           const price = Number(p.price || it.price || 0);
           total += price * qty;
+          lines.push({ id, name: p.name || p.title || 'Product', price, qty, img: p.image || p.img || p.photo || '' });
           const img = p.image || p.img || p.photo || '';
           return `<div class="mk-item" style="display:flex;gap:10px;align-items:center">
             ${img ? '<img src="' + esc(img) + '" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:10px">' : ''}
@@ -420,14 +446,31 @@
               <button data-c="x" data-i="${i}" title="Remove">&times;</button>
             </div></div>`;
         }).join('');
+        const dc = discount(total), grand = total - dc.amt;
+        ctx = { lines, total, dc, grand };
         box.innerHTML = raw.length
-          ? rows + `<div style="display:flex;justify-content:space-between;margin-top:14px;font-size:16px"><b>Total</b><b>${inr(total)}</b></div>
-            <p style="font-size:12px;color:#777;margin:10px 0 0">Demo store: orders are not accepted yet.</p>
-            <div class="mk-row"><button class="g" id="mkcc">Close</button><button id="mkcl">Clear cart</button></div>`
+          ? rows + `<div class="mk-row" style="margin-top:12px"><input class="mk-fld" id="mkcp" placeholder="Coupon code (try MERCADO10)" value="${esc(dc.code || '')}" style="flex:2;margin:0"><button id="mkca" class="g">Apply</button></div>
+            <div id="mkcm" class="mk-msg" style="min-height:16px;margin-top:4px${dc.code ? ';color:#2a9d4a' : ''}">${dc.code ? 'Coupon ' + esc(dc.code) + ' applied' : ''}</div>
+            <div style="display:flex;justify-content:space-between;font-size:14px;color:#555"><span>Subtotal</span><span>${inr(total)}</span></div>
+            ${dc.amt ? '<div style="display:flex;justify-content:space-between;font-size:14px;color:#2a9d4a"><span>Discount</span><span>&minus;' + inr(dc.amt) + '</span></div>' : ''}
+            <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:17px"><b>Total</b><b>${inr(grand)}</b></div>
+            <p style="font-size:12px;color:#777;margin:10px 0 0">Demo store: no real payment or delivery.</p>
+            <div class="mk-row"><button class="g" id="mkcc">Close</button><button class="g" id="mkcl">Clear cart</button></div>
+            <div class="mk-row" style="margin-top:10px"><button id="mkpo">Place demo order</button></div>`
           : 'Your cart is empty.<div class="mk-row"><button class="g" id="mkcc">Close</button></div>';
         box.querySelector('#mkcc').onclick = () => m.remove();
         const cl = box.querySelector('#mkcl');
         if (cl) cl.onclick = () => { saveCart([]); draw(); render(); };
+        const ca = box.querySelector('#mkca');
+        if (ca) ca.onclick = () => {
+          const code = box.querySelector('#mkcp').value.trim().toUpperCase(), c = COUPONS[code];
+          if (!code) { try { localStorage.removeItem('mk_coupon'); } catch (e) {} return draw(); }
+          if (!c) { box.querySelector('#mkcm').textContent = 'Invalid coupon code.'; return; }
+          if (total < c.min) { box.querySelector('#mkcm').textContent = 'Add items worth ' + inr(c.min) + ' or more to use ' + code + '.'; return; }
+          try { localStorage.setItem('mk_coupon', code); } catch (e) {} draw();
+        };
+        const po = box.querySelector('#mkpo');
+        if (po) po.onclick = () => checkout(m);
         box.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
           const r = rawCart(), i = +b.dataset.i, e = r[i];
           if (!e) return;
@@ -530,11 +573,111 @@
     if (del) del.onclick = () => { const a = jget('mk_reviews', {}); a[id] = (a[id] || []).filter(r => r.email !== u.email); jput('mk_reviews', a); drawReviews(sec, id); };
   }
 
+
+  // ---------- Coupons, demo checkout, orders with tracking, recently viewed ----------
+  const COUPONS = { MERCADO10: { t: 'pct', v: 10, min: 0 }, WELCOME200: { t: 'flat', v: 200, min: 1000 } };
+  function discount(total) {
+    let code = null; try { code = localStorage.getItem('mk_coupon'); } catch (e) {}
+    const c = code && COUPONS[code];
+    if (!c || total < c.min) return { code: null, amt: 0 };
+    return { code, amt: c.t === 'pct' ? Math.round(total * c.v / 100) : Math.min(c.v, total) };
+  }
+  const STEPS = ['Placed', 'Packed', 'Shipped', 'Out for delivery', 'Delivered'];
+  const STEP_MS = [0, 60e3, 180e3, 300e3, 480e3];   // sped-up demo timings
+  const stepOf = o => { const t = Date.now() - o.date; let k = 0; STEP_MS.forEach((ms, i) => { if (t >= ms) k = i; }); return k; };
+
+  function checkout(cartEl) {
+    const u = get();
+    if (!u.email) { cartEl.remove(); loginModal('login'); return; }
+    if (!u.address) {
+      cartEl.remove();
+      const m = modal(`<h3>Delivery address</h3><label>Where should we deliver?</label><textarea id="mkad" rows="3" placeholder="House no, street, city, PIN code"></textarea>
+        <div class="mk-msg" id="mkam"></div><div class="mk-row"><button class="g" id="mkc">Cancel</button><button id="mkok">Save &amp; place order</button></div>`);
+      m.querySelector('#mkc').onclick = () => m.remove();
+      m.querySelector('#mkok').onclick = () => {
+        const a = m.querySelector('#mkad').value.trim();
+        if (a.length < 8) { m.querySelector('#mkam').textContent = 'Please enter your full address.'; return; }
+        const n = Object.assign({}, get(), { address: a }); put(n);
+        const ac = jget('mk_accounts', {}); if (ac[n.email]) { ac[n.email].address = a; jput('mk_accounts', ac); }
+        m.remove(); placeOrder(a);
+      };
+      return;
+    }
+    cartEl.remove(); placeOrder(u.address);
+  }
+
+  function placeOrder(address) {
+    if (!ctx || !ctx.lines.length) return;
+    const u = get();
+    const o = { id: 'MK' + String(Date.now()).slice(-8), email: u.email, name: u.name, items: ctx.lines, subtotal: ctx.total, discount: ctx.dc.amt,
+      code: ctx.dc.code, total: ctx.grand, address, date: Date.now(), cancel: false, ret: null };
+    const all = jget('mk_orders', []); all.push(o); jput('mk_orders', all);
+    saveCart([]); try { localStorage.removeItem('mk_coupon'); } catch (e) {}
+    render();
+    const m = modal(`<h3>Order placed &#10003;</h3><p style="margin:0 0 6px">Your demo order <b>${o.id}</b> for <b>${inr(o.total)}</b> is confirmed.</p>
+      <p class="mk-note" style="margin:0">Demo store: no real payment or delivery. You can track it in My orders.</p>
+      <div class="mk-row"><button class="g" id="mkc">Close</button><button id="mkgo">My orders</button></div>`);
+    m.querySelector('#mkc').onclick = () => m.remove();
+    m.querySelector('#mkgo').onclick = () => { m.remove(); ordersModal(); };
+  }
+
+  function ordersModal() {
+    const u = get();
+    if (!u.email) { loginModal('login'); return; }
+    const m = modal('<h3>My orders</h3><div id="mkol"></div><div class="mk-row"><button class="g" id="mkc">Close</button></div>');
+    m.querySelector('#mkc').onclick = () => m.remove();
+    const draw = () => {
+      const list = jget('mk_orders', []).filter(o => o.email === u.email).reverse();
+      m.querySelector('#mkol').innerHTML = list.length ? list.map(o => {
+        const k = stepOf(o);
+        const tl = o.cancel ? '<div class="mk-msg" style="min-height:0">Order cancelled</div>' :
+          '<div class="mk-tl">' + STEPS.map((s, i) => '<div class="mk-s' + (i <= k ? ' on' : '') + '"><i></i>' + s + '</div>').join('') + '</div>';
+        const canCancel = !o.cancel && k < 2, canReturn = !o.cancel && k === 4 && !o.ret;
+        return `<div class="mk-ord"><div style="display:flex;justify-content:space-between"><b>${o.id}</b><span style="font-size:12px;color:#777">${new Date(o.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+          <div style="font-size:13px;margin:4px 0">${o.items.map(i => esc(i.name) + ' &times; ' + i.qty).join(', ')}</div>
+          <div style="font-size:14px"><b>${inr(o.total)}</b>${o.code ? ' <span style="color:#2a9d4a;font-size:12px">(' + esc(o.code) + ' applied)</span>' : ''}</div>
+          ${tl}${o.ret ? '<div class="mk-note" style="margin:4px 0 0">Return requested</div>' : ''}
+          <div style="display:flex;gap:8px;margin-top:8px">${canCancel ? '<button class="mk-ob red" data-o="c' + o.id + '">Cancel order</button>' : ''}${canReturn ? '<button class="mk-ob" data-o="r' + o.id + '">Return item</button>' : ''}</div></div>`;
+      }).join('') : 'You have no orders yet.';
+      m.querySelectorAll('[data-o]').forEach(b => b.onclick = () => {
+        const all = jget('mk_orders', []), id = b.dataset.o.slice(1), o = all.find(x => x.id === id);
+        if (!o) return;
+        if (b.dataset.o[0] === 'c') o.cancel = true; else o.ret = 'requested';
+        jput('mk_orders', all); draw();
+      });
+    };
+    draw();
+    const t = setInterval(() => { if (!document.body.contains(m)) clearInterval(t); else draw(); }, 5000);
+  }
+
+  function trackRecent() {
+    const id = new URLSearchParams(location.search).get('id');
+    if (!id || !document.getElementById('box')) return;
+    const r = jget('mk_recent', []).filter(x => String(x) !== String(id)); r.unshift(id); jput('mk_recent', r.slice(0, 8));
+  }
+  function drawRecent() {
+    if (document.getElementById('box')) return;
+    const ids = jget('mk_recent', []); if (!ids.length) return;
+    fetch('products.json').then(r => r.json()).then(list => {
+      const items = ids.map(id => (Array.isArray(list) ? list : []).find(p => String(p.id) === String(id))).filter(Boolean);
+      if (!items.length) return;
+      let sec = document.getElementById('mk-recent');
+      if (!sec) {
+        sec = document.createElement('section'); sec.id = 'mk-recent'; sec.className = 'mk-recsec';
+        const ft = document.querySelector('footer');
+        if (ft) ft.insertAdjacentElement('beforebegin', sec); else document.body.appendChild(sec);
+      }
+      sec.innerHTML = '<h2>Recently viewed</h2><div class="mk-strip">' + items.map(p => { const im = p.image || p.img || p.photo || '';
+        return '<a class="mk-rc" href="product.html?id=' + esc(p.id) + '">' + (im ? '<img src="' + esc(im) + '" alt="">' : '') + '<span>' + esc(p.name || p.title || 'Product') + '</span><b>' + inr(p.price) + '</b></a>'; }).join('') + '</div>';
+    }).catch(() => {});
+  }
+
   function act(a) {
     if (a === 'cart') return cartModal();
     if (a === 'settings') settings(false);
     else if (a === 'addr') settings(true);
     else if (a === 'wish') wish();
+    else if (a === 'orders') ordersModal();
     else if (a === 'mode') {
       const d = !document.documentElement.classList.contains('mk-dark');
       document.documentElement.classList.toggle('mk-dark', d);
@@ -706,6 +849,8 @@
 
   render();
   reviewsInit();
+  trackRecent();
+  setTimeout(drawRecent, 600);
   hideOld();
   glassCTA();
   glassSelects();
