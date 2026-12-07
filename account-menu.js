@@ -699,6 +699,18 @@
         el.classList.add('mk-hide'); el.dataset.mkSeen = '1';
       }
     });
+    // The page's own cart list is replaced by the Cart button's window, so hide the old one
+    (function () {
+      const byId = document.getElementById('cart');
+      if (byId && !byId.closest('.mk-modal,.mk-bar')) { byId.classList.add('mk-hide'); byId.dataset.mkSeen = '1'; }
+      document.querySelectorAll('button,a').forEach(b => {
+        if (b.closest('.mk-modal,.mk-bar') || !/^clear cart$/i.test((b.textContent || '').trim())) return;
+        const panel = b.closest('[id*="cart" i],[class*="cart" i]');
+        if (!panel || panel === document.body || panel.querySelector('input[type="search"],header,nav,footer')) return;
+        if (panel.offsetHeight > innerHeight * 1.3) return;
+        panel.classList.add('mk-hide'); panel.dataset.mkSeen = '1';
+      });
+    })();
     document.querySelectorAll('header a[href$="#cart"]').forEach(a => a.classList.add('mk-hide'));
     document.querySelectorAll('a,button').forEach(el => {
       if (bar.contains(el) || el.dataset.mkSeen) return;
