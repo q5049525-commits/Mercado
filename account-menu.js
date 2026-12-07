@@ -129,6 +129,31 @@
     html body .mk-card [data-c]{width:28px !important;height:28px !important;border-radius:50% !important;display:inline-grid;place-items:center;color:#14213d !important;
       background:rgba(255,255,255,.85) !important;border:1px solid rgba(255,255,255,.95) !important;box-shadow:0 2px 6px rgba(20,33,61,.15) !important;font-size:16px;line-height:1}
     html body .mk-card [data-c="x"]{background:transparent !important;border:0 !important;box-shadow:none !important;font-size:20px;width:26px !important}
+
+    .mk-rev{max-width:860px;margin:28px auto;padding:22px;border-radius:24px;box-sizing:border-box;color:#14213d;font-family:system-ui,Arial,sans-serif;
+      background:linear-gradient(145deg,rgba(255,255,255,.7),rgba(255,255,255,.35));backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);
+      border:1px solid rgba(255,255,255,.85);box-shadow:0 14px 40px rgba(20,33,61,.18),inset 0 1px 1px #fff}
+    .mk-rev h2{margin:0 0 6px;font-size:22px}
+    .mk-rev .mk-avg{font-size:18px;margin-bottom:14px}
+    .mk-rev .mk-avg b{color:#f5a623}
+    .mk-rev .mk-avg span{font-size:14px;color:#555}
+    .mk-stars{display:inline-flex;gap:4px;font-size:28px;color:#f5a623;cursor:pointer;user-select:none}
+    .mk-stars span{transition:transform .15s cubic-bezier(.3,1.6,.5,1)} .mk-stars span:hover{transform:scale(1.25)}
+    .mk-rev textarea,.mk-card input.mk-fld{width:100%;box-sizing:border-box;padding:12px;border:1px solid rgba(0,0,0,.15);border-radius:14px;font:inherit;background:rgba(255,255,255,.75);color:#111;margin-top:8px}
+    html body .mk-rev button,html body .mk-card .mk-tab{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;font:inherit;font-weight:600;padding:11px 20px !important;border-radius:999px !important;color:#14213d !important;
+      background:linear-gradient(145deg,rgba(255,196,120,.95),rgba(255,160,60,.55)) !important;border:1px solid rgba(255,255,255,.9) !important;box-shadow:0 6px 16px rgba(20,33,61,.15),inset 0 1px 1px #fff !important;-webkit-tap-highlight-color:transparent}
+    html body .mk-rev button.g{background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(255,255,255,.4)) !important}
+    .mk-rev .mk-btns{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+    .mkrvw{padding:14px 0;border-top:1px solid rgba(0,0,0,.08)}
+    .mkrvw .mk-who{display:flex;align-items:center;gap:10px;font-weight:600}
+    .mkrvw .mk-ava{width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,#ffd08a,#f59f3a);display:grid;place-items:center;color:#14213d;font-weight:700}
+    .mkrvw .mk-stx{color:#f5a623;letter-spacing:1px} .mkrvw .mk-dt{font-size:12px;color:#777;font-weight:400}
+    .mkrvw p{margin:6px 0 0;white-space:pre-wrap;word-break:break-word}
+    .mk-note{font-size:12px;color:#777;margin-top:10px}
+    .mk-msg{font-size:13px;color:#d62839;min-height:18px;margin-top:8px}
+    .mk-tabs{display:flex;gap:10px;margin-bottom:12px}
+    html body .mk-card .mk-tab{flex:1;background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(255,255,255,.4)) !important}
+    html body .mk-card .mk-tab.on{background:linear-gradient(145deg,rgba(255,196,120,.95),rgba(255,160,60,.55)) !important}
   `;
   document.head.appendChild(css);
   try { if (localStorage.getItem('mk_dark') === '1') document.documentElement.classList.add('mk-dark'); } catch (e) {}
@@ -279,7 +304,9 @@
       const n = Object.assign({}, get());
       if (!addrOnly) { n.name = m.querySelector('#mkn').value.trim(); n.email = m.querySelector('#mke').value.trim(); n.phone = m.querySelector('#mkp').value.trim(); }
       n.address = m.querySelector('#mka').value.trim();
-      put(n); m.remove(); render();
+      put(n);
+      if (n.email) { const ac = jget('mk_accounts', {}); if (ac[n.email]) { ac[n.email].name = n.name || ac[n.email].name; ac[n.email].phone = n.phone || ''; ac[n.email].address = n.address || ''; jput('mk_accounts', ac); } }
+      m.remove(); render(); reviewsInit();
     };
   }
 
@@ -353,6 +380,92 @@
     });
   }
 
+
+  // ---------- Accounts (saved in this browser) and Reviews ----------
+  const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const jput = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  async function hashPw(t) {
+    try {
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mercado:' + t));
+      return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+    } catch (e) { let h = 5381; for (const c of 'mercado:' + t) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return 'f' + h; }
+  }
+
+  function loginModal(mode) {
+    mode = mode || 'login';
+    const m = modal(`<h3>${mode === 'login' ? 'Welcome back' : 'Create your account'}</h3>
+      <div class="mk-tabs"><button class="mk-tab ${mode === 'login' ? 'on' : ''}" data-t="login">Login</button><button class="mk-tab ${mode === 'reg' ? 'on' : ''}" data-t="reg">Create account</button></div>
+      ${mode === 'reg' ? '<input class="mk-fld" id="mkrn" placeholder="Your name" autocomplete="name">' : ''}
+      <input class="mk-fld" id="mkre" type="email" placeholder="Email" autocomplete="email">
+      <input class="mk-fld" id="mkrp" type="password" placeholder="Password (min 6 characters)" autocomplete="${mode === 'reg' ? 'new-password' : 'current-password'}">
+      <div class="mk-msg" id="mkmsg"></div>
+      <div class="mk-row"><button class="g" id="mkc">Cancel</button><button id="mkgo">${mode === 'login' ? 'Login' : 'Create account'}</button></div>
+      <p class="mk-note">Demo store: accounts are saved only in this browser.</p>`);
+    m.querySelectorAll('.mk-tab').forEach(t => t.onclick = () => { m.remove(); loginModal(t.dataset.t); });
+    m.querySelector('#mkc').onclick = () => m.remove();
+    const msg = t => { m.querySelector('#mkmsg').textContent = t; };
+    const go = async () => {
+      const email = m.querySelector('#mkre').value.trim().toLowerCase(), pw = m.querySelector('#mkrp').value;
+      if (!/^\S+@\S+\.\S+$/.test(email)) return msg('Please enter a valid email.');
+      if (pw.length < 6) return msg('Password must be at least 6 characters.');
+      const acc = jget('mk_accounts', {}), h = await hashPw(pw);
+      if (mode === 'reg') {
+        const name = m.querySelector('#mkrn').value.trim();
+        if (!name) return msg('Please enter your name.');
+        if (acc[email]) return msg('This email already has an account. Please login.');
+        acc[email] = { name, hash: h, phone: '', address: '' }; jput('mk_accounts', acc);
+      } else {
+        if (!acc[email] || acc[email].hash !== h) return msg('Wrong email or password.');
+      }
+      const a = acc[email];
+      put({ name: a.name, email, phone: a.phone || '', address: a.address || '' });
+      m.remove(); render(); reviewsInit();
+    };
+    m.querySelector('#mkgo').onclick = go;
+    m.querySelectorAll('.mk-fld').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') go(); }));
+    setTimeout(() => { const f = m.querySelector('input'); if (f) f.focus(); }, 50);
+  }
+
+  function reviewsInit() {
+    const id = new URLSearchParams(location.search).get('id');
+    const box = document.getElementById('box');
+    if (!id || !box) return;
+    let sec = document.getElementById('mk-reviews');
+    if (!sec) { sec = document.createElement('section'); sec.id = 'mk-reviews'; sec.className = 'mk-rev'; box.insertAdjacentElement('afterend', sec); }
+    drawReviews(sec, id);
+  }
+
+  function drawReviews(sec, id, keep) {
+    const all = jget('mk_reviews', {}), list = all[id] || [], u = get();
+    const mine = u.email ? list.find(r => r.email === u.email) : null;
+    const avg = list.length ? list.reduce((n, r) => n + r.stars, 0) / list.length : 0;
+    const star = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+    let val = keep ? keep.stars : (mine ? mine.stars : 0);
+    sec.innerHTML = `<h2>Ratings &amp; Reviews</h2>
+      <div class="mk-avg">${list.length ? '<b>' + star(Math.round(avg)) + '</b> ' + avg.toFixed(1) + ' <span>(' + list.length + ' review' + (list.length > 1 ? 's' : '') + ')</span>' : '<span>No reviews yet. Be the first!</span>'}</div>
+      ${u.email ? `<div><div class="mk-stars" id="mkst">${[1, 2, 3, 4, 5].map(n => '<span data-v="' + n + '">' + (n <= val ? '★' : '☆') + '</span>').join('')}</div>
+        <textarea id="mkrt" rows="3" maxlength="600" placeholder="Share your experience with this product...">${esc(keep ? keep.text : (mine ? mine.text : ''))}</textarea>
+        <div class="mk-msg" id="mkrm"></div>
+        <div class="mk-btns"><button id="mkrs">${mine ? 'Update review' : 'Submit review'}</button>${mine ? '<button class="g" id="mkrd">Delete my review</button>' : ''}</div></div>`
+      : '<div class="mk-btns"><button id="mkrl">Login to write a review</button></div>'}
+      <div id="mkrl2">${list.slice().reverse().map(r => `<div class="mkrvw"><div class="mk-who"><span class="mk-ava">${esc((r.name || '?')[0].toUpperCase())}</span>
+        <div>${esc(r.name)} <span class="mk-stx">${star(r.stars)}</span><div class="mk-dt">${new Date(r.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</div></div></div>
+        ${r.text ? '<p>' + esc(r.text) + '</p>' : ''}</div>`).join('')}</div>
+      <p class="mk-note">Demo store: reviews are saved only in this browser.</p>`;
+    const login = sec.querySelector('#mkrl'); if (login) login.onclick = () => loginModal('login');
+    if (!u.email) return;
+    sec.querySelectorAll('#mkst span').forEach(sp => sp.onclick = () => { val = +sp.dataset.v; drawReviews(sec, id, { stars: val, text: sec.querySelector('#mkrt').value }); });
+    sec.querySelector('#mkrs').onclick = () => {
+      const text = sec.querySelector('#mkrt').value.trim();
+      if (!val) { sec.querySelector('#mkrm').textContent = 'Please tap a star rating first.'; return; }
+      const a = jget('mk_reviews', {}); a[id] = (a[id] || []).filter(r => r.email !== u.email);
+      a[id].push({ email: u.email, name: u.name, stars: val, text, date: Date.now() });
+      jput('mk_reviews', a); drawReviews(sec, id);
+    };
+    const del = sec.querySelector('#mkrd');
+    if (del) del.onclick = () => { const a = jget('mk_reviews', {}); a[id] = (a[id] || []).filter(r => r.email !== u.email); jput('mk_reviews', a); drawReviews(sec, id); };
+  }
+
   function act(a) {
     if (a === 'cart') return cartModal();
     if (a === 'settings') settings(false);
@@ -363,7 +476,7 @@
       document.documentElement.classList.toggle('mk-dark', d);
       try { localStorage.setItem('mk_dark', d ? '1' : '0'); } catch (e) {}
     } else if (a === 'out') {
-      if (get().name) { try { localStorage.removeItem(K); } catch (e) {} render(); } else settings(false);
+      if (get().name) { try { localStorage.removeItem(K); } catch (e) {} render(); reviewsInit(); } else loginModal('login');
     }
   }
 
@@ -528,6 +641,7 @@
   addEventListener('pageshow', () => document.body.classList.remove('mk-leave'));
 
   render();
+  reviewsInit();
   hideOld();
   glassCTA();
   glassSelects();
