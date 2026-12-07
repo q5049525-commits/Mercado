@@ -704,10 +704,13 @@
       const byId = document.getElementById('cart');
       if (byId && !byId.closest('.mk-modal,.mk-bar')) { byId.classList.add('mk-hide'); byId.dataset.mkSeen = '1'; }
       document.querySelectorAll('button,a').forEach(b => {
-        if (b.closest('.mk-modal,.mk-bar') || !/^clear cart$/i.test((b.textContent || '').trim())) return;
-        const panel = b.closest('[id*="cart" i],[class*="cart" i]');
-        if (!panel || panel === document.body || panel.querySelector('input[type="search"],header,nav,footer')) return;
-        if (panel.offsetHeight > innerHeight * 1.3) return;
+        if (b.closest('.mk-modal,.mk-bar,.mk-hide') || !/^clear cart$/i.test((b.textContent || '').trim())) return;
+        // climb up while the parent still holds only the cart (no search, header, footer or product list)
+        const BAD = 'input[type="search"],input[placeholder*="earch"],header,footer,nav,[class*="product"],[class*="hero"],[class*="categor"],.mk-bar';
+        let panel = b;
+        while (panel.parentElement && panel.parentElement !== document.body && panel.parentElement.tagName !== 'MAIN' &&
+               !panel.parentElement.querySelector(BAD) && panel.parentElement.offsetHeight < innerHeight * 1.3) panel = panel.parentElement;
+        if (panel === b) panel = b.parentElement || b;
         panel.classList.add('mk-hide'); panel.dataset.mkSeen = '1';
       });
     })();
