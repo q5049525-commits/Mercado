@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard - Mercado</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--ink:#14142b;--mut:#6b6b85;--a:#6c5ce7;--b:#18a7d8;--c:#1fb86b;--d:#f08a24;--e:#e0449b}
+  body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);min-height:100vh;padding:20px 5% 40px;
+    background:radial-gradient(circle at 10% 0,#dfe4ff,transparent 50%),radial-gradient(circle at 90% 20%,#ffe4ef,transparent 45%),#f1f2fb}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+  h1{font-size:24px}
+  a.back{color:var(--a);font-weight:700;text-decoration:none}
+  .glass{background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.4));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+    border:1px solid rgba(255,255,255,.9);border-radius:22px;box-shadow:0 10px 30px rgba(60,60,140,.12)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
+  .kpi{padding:16px}
+  .kpi small{color:var(--mut);font-size:13px}
+  .kpi b{display:block;font-size:26px;margin-top:6px}
+  .grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+  .card{padding:18px;margin-bottom:16px}
+  .card h2{font-size:16px;margin-bottom:12px}
+  .bar{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:13px}
+  .bar span.n{width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .t{flex:1;height:12px;border-radius:8px;background:#0001;overflow:hidden}
+  .bar .t i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--a),var(--b));width:0;transition:width 1s cubic-bezier(.34,1.2,.64,1)}
+  .bar em{font-style:normal;color:var(--mut);min-width:54px;text-align:right}
+  .low{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #0001;font-size:14px}
+  .low b{color:#c0224f}
+  .empty{color:var(--mut);font-size:14px}
+  .leg{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;font-size:13px}
+  .leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+  svg{width:100%;height:auto;display:block}
+  #err{display:none;padding:14px;border-radius:14px;background:#ffe3ea;color:#a01a42;margin-bottom:14px}
+  @media(max-width:800px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>📊 Mercado Dashboard</h1><a class="back" href="./">← Back to shop</a></header>
+<div id="err">Could not load products.json.</div>
+<div class="glass" style="padding:12px 16px;margin-bottom:14px;font-size:14px;color:#6b6b85">Demo page: <b>sales numbers are sample data</b>. Stock, prices and categories are real from the shop.</div>
+<div class="kpis">
+  <div class="glass kpi"><small>Revenue</small><b id="k1">-</b></div>
+  <div class="glass kpi"><small>Orders</small><b id="k2">-</b></div>
+  <div class="glass kpi"><small>Items sold</small><b id="k3">-</b></div>
+  <div class="glass kpi"><small>Customers</small><b id="k4">-</b></div>
+  <div class="glass kpi"><small>Average order</small><b id="k5">-</b></div>
+</div>
+<div class="grid">
+  <div>
+    <div class="glass card"><h2>Recent revenue (sample)</h2><div id="daily"></div></div>
+    <div class="glass card"><h2>Top products (sample)</h2><div id="top"></div></div>
+  </div>
+  <div>
+    <div class="glass card"><h2>Stock value by category</h2><div id="cat"></div></div>
+    <div class="glass card"><h2>⚠️ Low stock</h2><div id="low"></div></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const rs=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
+const COL=['#6c5ce7','#18a7d8','#1fb86b','#f08a24','#e0449b','#8a8aa8'];
+const NS='http://www.w3.org/2000/svg';
+const mk=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+
+function bars(box,rows,unit){
+  box.textContent='';
+  if(!rows.length){box.innerHTML='<p class="empty">No data yet.</p>';return}
+  const max=Math.max(...rows.map(r=>+r.v))||1;
+  rows.forEach(r=>{
+    const d=document.createElement('div');d.className='bar';
+    const n=document.createElement('span');n.className='n';n.textContent=r.n;
+    const t=document.createElement('div');t.className='t';const i=document.createElement('i');t.append(i);
+    const v=document.createElement('em');v.textContent=unit(r.v);
+    d.append(n,t,v);box.append(d);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.width=(r.v/max*100)+'%'));
+  });
+}
+function columns(box,rows){
+  box.textContent='';
+  if(!rows.length){box.innerHTML='<p class="empty">No orders yet.</p>';return}
+  const W=560,H=220,pad=28,max=Math.max(...rows.map(r=>+r.money))||1,bw=(W-pad*2)/rows.length;
+  const s=mk('svg',{viewBox:`0 0 ${W} ${H}`});
+  const g=mk('defs',{});g.innerHTML='<linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c5ce7"/><stop offset="1" stop-color="#18a7d8"/></linearGradient>';s.append(g);
+  s.append(mk('line',{x1:pad,x2:W-pad,y1:H-30,y2:H-30,stroke:'#0002'}));
+  rows.forEach((r,i)=>{
+    const h=Math.max(3,(r.money/max)*(H-70)),x=pad+i*bw+bw*.18,w=bw*.64;
+    const rect=mk('rect',{x,y:H-30,width:w,height:0,rx:6,fill:'url(#gg)'});
+    rect.innerHTML=`<animate attributeName="height" from="0" to="${h}" dur=".8s" fill="freeze"/><animate attributeName="y" from="${H-30}" to="${H-30-h}" dur=".8s" fill="freeze"/>`;
+    s.append(rect);
+    s.append(mk('text',{x:x+w/2,y:H-12,'text-anchor':'middle','font-size':10,fill:'#6b6b85'},String(r.day).slice(0,7)));
+    s.append(mk('text',{x:x+w/2,y:H-36-h,'text-anchor':'middle','font-size':10,fill:'#14142b'},rs(r.money)));
+  });
+  box.append(s);
+}
+function donut(box,rows){
+  box.textContent='';
+  const tot=rows.reduce((s,r)=>s+ +r.money,0);
+  if(!tot){box.innerHTML='<p class="empty">No data yet.</p>';return}
+  const s=mk('svg',{viewBox:'0 0 200 200',style:'max-width:220px;margin:auto'});
+  let a=-Math.PI/2;
+  rows.forEach((r,i)=>{
+    const f=r.money/tot,b=a+f*2*Math.PI,R=80,r0=50,big=f>.5?1:0;
+    const p=(ang,rr)=>[100+rr*Math.cos(ang),100+rr*Math.sin(ang)];
+    const [x1,y1]=p(a,R),[x2,y2]=p(b-.0001,R),[x3,y3]=p(b-.0001,r0),[x4,y4]=p(a,r0);
+    s.append(mk('path',{d:`M${x1},${y1} A${R},${R} 0 ${big} 1 ${x2},${y2} L${x3},${y3} A${r0},${r0} 0 ${big} 0 ${x4},${y4}Z`,fill:COL[i%COL.length]}));
+    a=b;
+  });
+  s.append(mk('text',{x:100,y:104,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#14142b'},rs(tot)));
+  box.append(s);
+  const l=document.createElement('div');l.className='leg';
+  rows.forEach((r,i)=>{const d=document.createElement('span');const c=document.createElement('i');c.style.background=COL[i%COL.length];d.append(c,(r.name||'Other')+' '+Math.round(r.money/tot*100)+'%');l.append(d)});
+  box.append(l);
+}
+function show(d){
+  $('k1').textContent=rs(d.revenue);$('k2').textContent=d.orders;$('k3').textContent=d.itemsSold;$('k4').textContent=d.customers;
+  $('k5').textContent=d.orders?rs(d.revenue/d.orders):'-';
+  columns($('daily'),[...(d.daily||[])].reverse());
+  bars($('top'),(d.topProducts||[]).map(r=>({n:r.name,v:r.qty})),v=>v+' sold');
+  donut($('cat'),d.byCategory||[]);
+  const L=$('low');L.textContent='';
+  if(!(d.lowStock||[]).length)L.innerHTML='<p class="empty">All products have enough stock ✓</p>';
+  (d.lowStock||[]).forEach(r=>{const x=document.createElement('div');x.className='low';const n=document.createElement('span');n.textContent=r.name;const b=document.createElement('b');b.textContent=r.stock==0?'Out of stock':r.stock+' left';x.append(n,b);L.append(x)});
+}
+fetch('products.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(ps=>{
+  const cat={};ps.forEach(p=>{const c=p.category||'Other';cat[c]=(cat[c]||0)+p.price*Math.max(0,p.stock||0)});
+  const demoQty=[14,12,9,7,5,4];
+  show({revenue:186500,orders:42,itemsSold:97,customers:18,
+    topProducts:ps.slice(0,6).map((p,i)=>({name:p.name,qty:demoQty[i]})),
+    byCategory:Object.entries(cat).map(([name,money])=>({name,money})).sort((a,b)=>b.money-a.money),
+    lowStock:ps.filter(p=>p.stock<=5).sort((a,b)=>a.stock-b.stock).slice(0,8).map(p=>({name:p.name,stock:p.stock})),
+    daily:[{day:'01 Dec',money:22000},{day:'02 Dec',money:41000},{day:'03 Dec',money:9000},{day:'04 Dec',money:30500},{day:'05 Dec',money:27000},{day:'06 Dec',money:35000},{day:'07 Dec',money:22000}].reverse()});
+}).catch(()=>$('err').style.display='block');
+</script>
+</body>
+</html>
