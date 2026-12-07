@@ -34,7 +34,7 @@
     .mk-menu div:hover{background:rgba(255,255,255,.55)}
     .mk-menu .mk-hd{cursor:default;font-weight:600;border-bottom:1px solid rgba(0,0,0,.08)}
     .mk-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);z-index:9999;display:grid;place-items:center;font-family:system-ui,Arial,sans-serif}
-    .mk-card{background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.45));backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);color:#111;width:min(92vw,420px);max-height:86vh;overflow:auto;border-radius:20px;padding:22px;
+    .mk-card{background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.45));backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);color:#111;box-sizing:border-box;width:min(92vw,420px);max-height:86vh;overflow:auto;border-radius:20px;padding:22px;
       border:1px solid rgba(255,255,255,.8);box-shadow:0 20px 60px rgba(0,0,0,.35)}
     .mk-card h3{margin:0 0 14px}
     .mk-card label{display:block;font-size:13px;margin:10px 0 4px;color:#555}
@@ -101,7 +101,7 @@
       background:radial-gradient(130% 150% at 30% 0%,rgba(255,255,255,.95),rgba(255,255,255,.42));border:1px solid rgba(255,255,255,.95);
       box-shadow:0 4px 14px rgba(20,33,61,.22),inset 0 2px 3px #fff,inset 0 -3px 8px rgba(120,150,255,.28);
       backdrop-filter:blur(3px) saturate(220%) brightness(1.08);-webkit-backdrop-filter:blur(3px) saturate(220%) brightness(1.08);
-      transition:transform .55s cubic-bezier(.3,1.35,.45,1),width .55s cubic-bezier(.3,1.35,.45,1),scale .28s ease}
+      transition:translate .55s cubic-bezier(.3,1.35,.45,1),width .55s cubic-bezier(.3,1.35,.45,1),scale .28s ease}
     .mk-lens.sq{scale:1.16 .88}
     .mk-bar .mk-tip{display:none !important}
     .mk-bar .mk-badge{top:3px !important;bottom:auto !important;right:11px !important;min-width:16px !important;height:16px !important;font-size:10px !important;padding:0 3px !important;line-height:1}
@@ -112,6 +112,23 @@
       html body .mk-bar .mk-c{width:52px !important;height:52px !important}
       html body .mk-bar .mk-menu{top:auto !important;bottom:68px !important;right:-30px !important}
     }
+
+    .mk-bar{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+    .mk-bar a,.mk-bar img,.mk-bar svg{-webkit-user-drag:none}
+    .mk-lens.drag{transition:translate .09s linear,width .3s ease,scale .28s ease !important}
+    .mk-bar.hold .mk-lens{scale:1.3 1.5;background:radial-gradient(130% 150% at 30% 0%,rgba(255,255,255,.7),rgba(255,255,255,.22));
+      box-shadow:0 10px 26px rgba(20,33,61,.32),inset 0 2px 4px #fff,inset 0 -4px 10px rgba(120,150,255,.35)}
+    .mk-bar.hold .mk-c.on svg{transform:scale(1.4) translateY(-1px)}
+    .mk-bar.hold .mk-c.on .mk-lab{transform:scale(1.18)}
+    .mk-lab{transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+    html body .mk-card button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;font:inherit;-webkit-tap-highlight-color:transparent}
+    html body .mk-card .mk-row button{flex:1;padding:12px !important;border-radius:999px !important;font-size:14px;font-weight:600;color:#14213d !important;
+      background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(255,255,255,.4)) !important;border:1px solid rgba(255,255,255,.9) !important;
+      box-shadow:0 6px 16px rgba(20,33,61,.15),inset 0 1px 1px #fff !important}
+    html body .mk-card .mk-row button:not(.g){background:linear-gradient(145deg,rgba(255,196,120,.95),rgba(255,160,60,.55)) !important}
+    html body .mk-card [data-c]{width:28px !important;height:28px !important;border-radius:50% !important;display:inline-grid;place-items:center;color:#14213d !important;
+      background:rgba(255,255,255,.85) !important;border:1px solid rgba(255,255,255,.95) !important;box-shadow:0 2px 6px rgba(20,33,61,.15) !important;font-size:16px;line-height:1}
+    html body .mk-card [data-c="x"]{background:transparent !important;border:0 !important;box-shadow:none !important;font-size:20px;width:26px !important}
   `;
   document.head.appendChild(css);
   try { if (localStorage.getItem('mk_dark') === '1') document.documentElement.classList.add('mk-dark'); } catch (e) {}
@@ -137,38 +154,72 @@
   }
 
 
-  // iOS-style sliding glass "lens" that follows the finger / mouse over the buttons
-  let lens = null, cur = null;
+  // iOS-style sliding glass "lens": it swells under your finger, follows it, and snaps to the nearest button
+  let lens = null, cur = null, down = false, moved = false, sx = 0, ptype = 'mouse';
   function items() { return Array.from(bar.querySelectorAll('.mk-c')); }
+  function nearest(x) {
+    let best = null, bd = 1e9;
+    items().forEach(el => { const r = el.getBoundingClientRect(); const d = Math.abs(x - (r.left + r.width / 2)); if (d < bd) { bd = d; best = el; } });
+    return best;
+  }
+  function mark(el) { items().forEach(x => x.classList.toggle('on', x === el)); }
   function place(el, squash, instant) {
     if (!lens || !el) return;
     const br = bar.getBoundingClientRect(), r = el.getBoundingClientRect();
     const bw = parseFloat(getComputedStyle(bar).borderLeftWidth) || 0;
     if (instant) lens.style.transition = 'none';
     lens.style.width = r.width + 'px';
-    lens.style.transform = 'translateX(' + (r.left - br.left - bw) + 'px)';
-    items().forEach(x => x.classList.toggle('on', x === el));
+    lens.style.translate = (r.left - br.left - bw) + 'px 0';
+    mark(el);
     if (instant) { void lens.offsetWidth; lens.style.transition = ''; }
     if (squash) { lens.classList.add('sq'); setTimeout(() => lens.classList.remove('sq'), 280); }
+  }
+  function follow(x) {
+    const list = items(); if (!list.length) return;
+    const br = bar.getBoundingClientRect(), bw = parseFloat(getComputedStyle(bar).borderLeftWidth) || 0;
+    const w = lens.offsetWidth || list[0].offsetWidth;
+    const minL = list[0].getBoundingClientRect().left - br.left - bw;
+    const maxL = list[list.length - 1].getBoundingClientRect().right - br.left - bw - w;
+    const left = Math.max(minL, Math.min(maxL, x - br.left - bw - w / 2));
+    lens.classList.add('drag');
+    lens.style.translate = left + 'px 0';
+    mark(nearest(x));
   }
   function setupLens() {
     lens = document.createElement('div');
     lens.className = 'mk-lens';
     bar.insertBefore(lens, bar.firstChild);
     cur = items()[0];
-    items().forEach(el => {
-      el.addEventListener('pointerenter', () => place(el, true));
-      el.addEventListener('pointerdown', () => place(el, true));
-    });
+    items().forEach(el => el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !down) place(el, true); }));
     requestAnimationFrame(() => requestAnimationFrame(() => place(cur, false, true)));
   }
-  bar.addEventListener('pointerleave', () => place(cur, true));
-  bar.addEventListener('pointermove', e => {
-    if (!e.buttons) return;
-    const t = document.elementFromPoint(e.clientX, e.clientY);
-    const el = t && t.closest && t.closest('.mk-bar .mk-c');
-    if (el) place(el, false);
+  bar.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    down = true; moved = false; sx = e.clientX; ptype = e.pointerType || 'mouse';
+    bar.classList.add('hold');
+    place(nearest(e.clientX), false);
   });
+  bar.addEventListener('pointermove', e => {
+    if (!down) return;
+    if (Math.abs(e.clientX - sx) > 6) moved = true;
+    if (moved) follow(e.clientX);
+  });
+  function release(e) {
+    if (!down) return;
+    down = false;
+    bar.classList.remove('hold');
+    if (lens) lens.classList.remove('drag');
+    if (moved) {
+      const el = nearest(e.clientX);
+      place(el, true);
+      if (e.type === 'pointerup' && el) setTimeout(() => el.click(), 0);
+    }
+    if (ptype !== 'mouse') setTimeout(() => { if (!down) place(cur, true); }, 700);
+  }
+  bar.addEventListener('dragstart', e => e.preventDefault());
+  bar.addEventListener('pointerup', release);
+  bar.addEventListener('pointercancel', release);
+  bar.addEventListener('pointerleave', e => { if (!down && e.pointerType === 'mouse') place(cur, true); });
   addEventListener('resize', () => place(cur, false, true));
   addEventListener('load', () => place(cur, false, true));
 
@@ -272,10 +323,10 @@
             <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${esc(p.name || p.title || 'Product')}</div>
             <div style="font-size:13px;color:#555">${inr(price)}</div></div>
             <div style="display:flex;align-items:center;gap:6px">
-              <button data-c="-" data-i="${i}" style="width:28px;height:28px;border-radius:50%;border:0;background:#eee;cursor:pointer">&minus;</button>
+              <button data-c="-" data-i="${i}">&minus;</button>
               <b>${qty}</b>
-              <button data-c="+" data-i="${i}" style="width:28px;height:28px;border-radius:50%;border:0;background:#eee;cursor:pointer">+</button>
-              <button data-c="x" data-i="${i}" title="Remove" style="border:0;background:none;cursor:pointer;font-size:18px">&times;</button>
+              <button data-c="+" data-i="${i}">+</button>
+              <button data-c="x" data-i="${i}" title="Remove">&times;</button>
             </div></div>`;
         }).join('');
         box.innerHTML = raw.length
