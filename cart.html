@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopping Bag - Mercado</title>
+<link rel="stylesheet" href="glass.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Arial,Helvetica,sans-serif;background:#f6f5f2;color:#1c1c1c}
+  .top{display:flex;align-items:center;gap:14px;padding:14px 5%}
+  .top a{color:inherit;text-decoration:none;font-weight:700;font-size:20px}
+  .wrap{padding:0 5% 30px;display:grid;grid-template-columns:1fr 330px;gap:20px;align-items:start}
+  h1{font-size:26px;padding:6px 5% 0}
+  .sub{padding:2px 5% 14px;color:#666}
+  .panel{border-radius:24px;padding:20px}
+  .line{display:grid;grid-template-columns:84px 1fr auto auto auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #0001}
+  .line:last-child{border:0}
+  .line img,.line .ph{width:84px;height:84px;border-radius:16px;object-fit:cover;background:#ddd;display:flex;align-items:center;justify-content:center;font-size:34px}
+  .line small{color:#888;text-transform:uppercase;font-size:11px;letter-spacing:.06em}
+  .line h3{font-size:16px;margin:2px 0}
+  .qty{display:flex;align-items:center;gap:8px}
+  .qty button{width:30px;height:30px;border-radius:50% !important;padding:0 !important;font-size:16px}
+  .tot{font-weight:700;min-width:80px;text-align:right}
+  .rm{background:none !important;border:0 !important;box-shadow:none !important;color:#c0224f !important;padding:4px !important;font-size:13px}
+  .head{display:grid;grid-template-columns:84px 1fr auto auto auto;gap:14px;font-size:13px;color:#777;padding-bottom:8px;border-bottom:1px solid #0001}
+  .sum h2{font-size:18px;margin-bottom:12px}
+  .sum .r{display:flex;justify-content:space-between;margin:9px 0}
+  .sum .big{font-size:20px;font-weight:700;border-top:1px solid #0002;padding-top:12px;margin-top:14px}
+  .sum input{width:100%;padding:11px 14px;border-radius:22px;border:1px solid #0003;font-size:14px;margin:6px 0 8px;background:#fff8}
+  .sum button{width:100%;margin-top:8px;padding:12px}
+  .msg{font-size:13px;min-height:18px;color:#1a8a4a}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:0 5% 90px}
+  .tiles div{border-radius:20px;padding:16px;font-size:14px}
+  .tiles b{display:block;margin-bottom:4px}
+  .empty{padding:40px 0;text-align:center;color:#666}
+  .panel{background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.28));-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid rgba(255,255,255,.85);box-shadow:0 12px 34px rgba(60,60,140,.14),inset 0 1px 1px #fff}
+  html[data-theme=dark] .panel{background:linear-gradient(135deg,rgba(70,76,130,.55),rgba(30,34,70,.4));border-color:rgba(255,255,255,.2)}
+  body #dock{top:auto !important;bottom:20px;flex-direction:column !important}
+  body #set{top:auto !important;bottom:20px;transform-origin:left bottom}
+  .line button.rm{background:none !important;color:#c0224f !important;box-shadow:none !important;border:0 !important}
+  html[data-theme=dark] body{background:#0f1020;color:#eceefb}
+  @media(max-width:800px){
+    .wrap{grid-template-columns:1fr}
+    .head{display:none}
+    .line{grid-template-columns:64px 1fr auto;grid-template-areas:"i n r" "i q t"}
+    .line img,.line .ph{width:64px;height:64px;grid-area:i}
+    .line .nm{grid-area:n}.line .qty{grid-area:q}.line .tot{grid-area:t}.line .rm{grid-area:r}
+    .tiles{grid-template-columns:1fr 1fr}
+  }
+</style>
+<script src="features.js" defer></script>
+</head>
+<body>
+<div class="top"><a href="./">🛍️ Mercado</a></div>
+<h1>Shopping Bag</h1>
+<p class="sub" id="sub"></p>
+<div class="wrap">
+  <div class="panel" id="list"></div>
+  <aside class="panel sum">
+    <h2>Order summary</h2>
+    <div class="r"><span>Subtotal</span><span id="sb"></span></div>
+    <div class="r"><span>Delivery</span><span id="dl"></span></div>
+    <div class="r"><span>Discount</span><span id="ds">−₹0</span></div>
+    <input id="cp" placeholder="Coupon code (try MERCADO)">
+    <button id="ap">Apply coupon</button>
+    <div class="msg" id="msg"></div>
+    <div class="r big"><span>Total</span><span id="tt"></span></div>
+    <button id="wa" hidden>Order on WhatsApp</button>
+    <button onclick="location.href='./'">Continue shopping</button>
+    <p style="font-size:12px;color:#888;margin-top:10px">Demo store: orders are not accepted yet.</p>
+  </aside>
+</div>
+<div class="tiles">
+  <div class="panel"><b>🚚 Free delivery</b>On orders above ₹500</div>
+  <div class="panel"><b>↩️ Easy returns</b>7 day return</div>
+  <div class="panel"><b>💬 Chat with us</b>We reply fast</div>
+  <div class="panel"><b>🎁 Gift cards</b>For your loved ones</div>
+</div>
+<script>
+const WHATSAPP='';
+const $=id=>document.getElementById(id);
+const rs=n=>'₹'+Number(n).toLocaleString('en-IN');
+let cart=new Map();try{cart=new Map(JSON.parse(localStorage.getItem('cart'))||[])}catch(e){}
+let disc=0;
+const save=()=>{try{localStorage.setItem('cart',JSON.stringify([...cart]))}catch(e){}};
+function draw(){
+  const L=$('list');L.textContent='';
+  let n=0,sub=0;
+  if(!cart.size){const e=document.createElement('div');e.className='empty';e.innerHTML='Your bag is empty.<br><br><a href="./">Go shopping</a>';L.append(e)}
+  else{
+    const h=document.createElement('div');h.className='head';h.innerHTML='<span>Product</span><span></span><span>Qty</span><span>Total</span><span></span>';L.append(h);
+  }
+  for(const [id,{p,qty}] of cart){
+    n+=qty;sub+=qty*p.price;
+    const r=document.createElement('div');r.className='line';
+    const im=p.imageUrl?Object.assign(document.createElement('img'),{src:p.imageUrl.replace('/uploads/',''),alt:p.name}):Object.assign(document.createElement('div'),{className:'ph',textContent:'📦'});
+    im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'📦'}))};
+    const nm=document.createElement('div');nm.className='nm';
+    const sm=document.createElement('small');sm.textContent=p.category||'';
+    const h3=document.createElement('h3');h3.textContent=p.name;
+    const pr=document.createElement('span');pr.textContent=rs(p.price);
+    nm.append(sm,h3,pr);
+    const q=document.createElement('div');q.className='qty';
+    const mi=Object.assign(document.createElement('button'),{textContent:'−'}),pl=Object.assign(document.createElement('button'),{textContent:'+'});
+    mi.onclick=()=>{const i=cart.get(id);if(--i.qty<=0)cart.delete(id);save();draw()};
+    pl.onclick=()=>{cart.get(id).qty++;save();draw()};
+    q.append(mi,document.createTextNode(qty),pl);
+    const t=document.createElement('div');t.className='tot';t.textContent=rs(p.price*qty);
+    const rm=Object.assign(document.createElement('button'),{className:'rm',textContent:'Remove'});
+    rm.onclick=()=>{cart.delete(id);save();draw()};
+    r.append(im,nm,q,t,rm);L.append(r);
+  }
+  $('sub').textContent=n+(n===1?' item':' items')+' in your bag.';
+  const dl=sub===0||sub>=500?0:49,d=Math.round(sub*disc);
+  $('sb').textContent=rs(sub);$('dl').textContent=dl?rs(dl):'Free';$('ds').textContent='−'+rs(d);$('tt').textContent=rs(sub-d+dl);
+  const w=$('wa');
+  if(WHATSAPP&&cart.size){
+    w.hidden=false;
+    w.onclick=()=>{const txt='Hi, I want to order:\n'+[...cart.values()].map(x=>x.p.name+' x '+x.qty).join('\n')+'\nTotal: '+$('tt').textContent;window.open('https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(txt))};
+  }
+}
+$('ap').onclick=()=>{
+  const c=$('cp').value.trim().toUpperCase();
+  if(c==='MERCADO'){disc=.1;$('msg').textContent='Coupon applied: 10% off ✓'}
+  else{disc=0;$('msg').style.color='#c0224f';$('msg').textContent=c?'Sorry, this code is not valid.':'';if(c===''){}}
+  if(disc)$('msg').style.color='#1a8a4a';
+  draw();
+};
+draw();
+</script>
+</body>
+</html>
