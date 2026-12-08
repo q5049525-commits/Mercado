@@ -1,4 +1,4 @@
-// SabKuchKart - scroll animations
+// Mercado - scroll animations
 // Add to <head>:  <script src="premium.js" defer></script>
 (function () {
   const SELECTOR = 'h1, h2, .price, .spec, .pic, a:has(img), button, .text';
