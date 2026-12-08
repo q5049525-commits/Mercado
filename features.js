@@ -1,4 +1,4 @@
-/* SabKuchKart extra features: sort, wishlist, low-stock tags, back-to-top, related products */
+/* Mercado extra features: sort, wishlist, low-stock tags, back-to-top, related products */
 (function(){
   const $=id=>document.getElementById(id);
   const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -202,7 +202,7 @@
         clr.onclick=()=>{cart.clear();showCart()};
         extra.append(clr);
         if(WHATSAPP){
-          const msg='Hello SabKuchKart, I want to order:\n'+vals.map(v=>'- '+v.p.name+' x '+v.qty+' = '+rupees(v.p.price*v.qty)).join('\n')+'\nTotal: '+rupees(vals.reduce((s,v)=>s+v.p.price*v.qty,0));
+          const msg='Hello Mercado, I want to order:\n'+vals.map(v=>'- '+v.p.name+' x '+v.qty+' = '+rupees(v.p.price*v.qty)).join('\n')+'\nTotal: '+rupees(vals.reduce((s,v)=>s+v.p.price*v.qty,0));
           const a=el('a','wa','Order on WhatsApp');
           a.href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(msg);a.target='_blank';a.rel='noopener';
           extra.append(a);
@@ -316,7 +316,7 @@
     const f=el('div');f.id='foot';
     const a1=el('a','','Home');a1.href='./';
     const a2=el('a','','Cart');a2.href='./#cart';
-    f.append(el('b','','SabKuchKart'),el('div','','Electronics, fashion, grocery and more.'),a1,a2,el('div','','© '+new Date().getFullYear()+' SabKuchKart'));
+    f.append(el('b','','Mercado'),el('div','','Electronics, fashion, grocery and more.'),a1,a2,el('div','','© '+new Date().getFullYear()+' Mercado'));
     const host=document.querySelector('main')||document.body;
     host.append(f);
   }).catch(()=>{});
